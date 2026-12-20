@@ -49,6 +49,19 @@ Summary: 5 error(s), 8 warning(s)  [term 5, placeholder 2, simplified 1, untrans
 
 The full output for every fixture is in [`tests/expected.txt`](tests/expected.txt). Run `tests/run.sh` to check it.
 
+## Tried on real projects
+
+In December 2026 it was run on the zh-TW files of seven open-source projects (Excalidraw, Hoppscotch, Immich, AppFlowy, Outline, Jellyfin Web, Sure). Error-level findings: 25 real problems and 7 false positives; the false positives were fixed in the checker, leaving 1 known case (a literal `<baseurl>` in English text read as a tag).
+
+Real problems it found included:
+- a placeholder renamed in English but not in Chinese (`{team}` → `{workspace}`), and a named placeholder written as `{}`;
+- a broken tag (`<ownload/>` for `<download/>`);
+- a translation added an `{username}` the source does not have;
+- Mainland terms in Taiwan files (光標, 鏈接, 網絡, 插件, 導航欄);
+- a string with about 4,100 characters of leftover machine-translation output and spam appended to it (reported upstream as outline/outline#15124).
+
+Whether a fix can go in as a pull request depends on the project: several of these use Crowdin or Weblate, so check how the project takes translations before opening one.
+
 ## Limitations
 
 - It is a first pass, **not a native speaker**. It can't judge meaning, tone or context. Warnings
