@@ -1,0 +1,22 @@
+{
+  "app": {
+    "title": "相冊",
+    "welcome": "歡迎回來，{nmae}！",
+    "inbox": "您有 {{count}} 則新訊息",
+    "settings": "請到設定中開啟通知，並使用您的帳號登入。",
+    "save": "保存",
+    "reset": "恢復默認设置",
+    "video": "以全螢幕播放視頻",
+    "upload": "正在上傳 %d 個檔案中的第 %s 個",
+    "terms": "請先閱讀<a href=\"/terms\">條款</a>。",
+    "cart": "購物車中有 {count, plural, other {# 件商品}}",
+    "brand": "GitHub",
+    "privacy": "Learn more about privacy",
+    "users": "管理用戶",
+    "modem": "請重新啟動數據機",
+    "confirm": "要刪除這張相片嗎?此動作無法復原。",
+    "retry": "你可以稍後再試。",
+    "old_label": "舊的字串"
+  },
+  "files_other": "{{count}} 個檔案"
+}

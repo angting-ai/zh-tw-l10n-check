@@ -1,0 +1,61 @@
+$ check.py en.json zh_TW.json
+zh-tw-l10n-check: zh_TW.json (json, 19 source keys, 18 translated)
+  WARN  term         zh_TW.json:3  app.title — 「相冊」→ Taiwan usually: 相簿
+  ERROR placeholder  zh_TW.json:4  app.welcome — missing {name}; unexpected {nmae}
+  WARN  term         zh_TW.json:7  app.save — 「保存」→ Taiwan usually: 儲存
+  ERROR simplified   zh_TW.json:8  app.reset — Simplified characters: 设
+  ERROR term         zh_TW.json:8  app.reset — 「默認」→ Taiwan usually: 預設
+  ERROR term         zh_TW.json:9  app.video — 「視頻」→ Taiwan usually: 影片
+  ERROR placeholder  zh_TW.json:10  app.upload — missing %1$s %2$d; unexpected %1$d %2$s
+  WARN  untranslated zh_TW.json:14  app.privacy — identical to source: 'Learn more about privacy'
+  WARN  term         zh_TW.json:15  app.users — 「用戶」→ Taiwan usually: 使用者
+  WARN  punct        zh_TW.json:17  app.confirm — ASCII '?' between Chinese characters; use full-width ，；：！？
+  WARN  missing      zh_TW.json  app.new_feature — not translated (missing in zh_TW.json)
+  WARN  extra        zh_TW.json:19  app.old_label — key not in source (stale or misspelled?)
+  WARN  tone         zh_TW.json:18  app.retry — mixed 您 (2 strings) and 你 (1); 你 used in: app.retry
+Summary: 5 error(s), 8 warning(s)  [term 5, placeholder 2, simplified 1, untranslated 1, punct 1, missing 1, extra 1, tone 1]
+exit=1
+
+$ check.py en.yml zh-TW.yml
+zh-tw-l10n-check: zh-TW.yml (yaml, 8 source keys, 7 translated)
+  WARN  term         zh-TW.yml:4  account.sign_in — 「登錄」→ Taiwan usually: 登入
+  ERROR placeholder  zh-TW.yml:6  account.deleted — missing %{email}; unexpected %{mail}
+  ERROR term         zh-TW.yml:13  upload_help — 「服務器」→ Taiwan usually: 伺服器
+Summary: 2 error(s), 1 warning(s)  [term 2, placeholder 1]
+exit=1
+
+$ check.py en.strings zh-Hant.strings
+zh-tw-l10n-check: zh-Hant.strings (strings, 5 source keys, 5 translated)
+  WARN  term         zh-Hant.strings:2  settings.title — 「設置」→ Taiwan usually: 設定
+  ERROR simplified   zh-Hant.strings:5  network.error — Simplified characters: 请
+  ERROR term         zh-Hant.strings:5  network.error — 「網絡」→ Taiwan usually: 網路
+Summary: 2 error(s), 1 warning(s)  [term 2, simplified 1]
+exit=1
+
+$ check.py en.xml zh-rTW.xml
+zh-tw-l10n-check: zh-rTW.xml (android, 5 source keys, 4 translated)
+  ERROR term         zh-rTW.xml:5  clear_cache — 「緩存」→ Taiwan usually: 快取
+  ERROR placeholder  zh-rTW.xml:9  bold — missing </b> <b>
+Summary: 2 error(s), 0 warning(s)  [term 1, placeholder 1]
+exit=1
+
+$ check.py zh_TW.po
+zh-tw-l10n-check: zh_TW.po (po, 4 source keys, 3 translated)
+  ERROR term         zh_TW.po:17  Open the default folder — 「默認」→ Taiwan usually: 預設
+  ERROR term         zh_TW.po:17  Open the default folder — 「文件夾」→ Taiwan usually: 資料夾
+  WARN  missing      zh_TW.po  menu | Export — not translated (missing in zh_TW.po)
+Summary: 2 error(s), 1 warning(s)  [term 2, missing 1]
+exit=1
+
+$ check.py Localizable.xcstrings
+zh-tw-l10n-check: Localizable.xcstrings (xcstrings, 5 source keys, 3 translated)
+  ERROR placeholder  Localizable.xcstrings:15  %lld items|plural.other — missing %1$lld; unexpected %1$d
+  WARN  missing      Localizable.xcstrings  Sign Out — not translated (missing in Localizable.xcstrings)
+Summary: 1 error(s), 1 warning(s)  [placeholder 1, missing 1]
+exit=1
+
+$ check.py clean_en.json clean_zh_TW.json
+zh-tw-l10n-check: clean_zh_TW.json (json, 17 source keys, 17 translated)
+Summary: 0 error(s), 0 warning(s)
+exit=0
+

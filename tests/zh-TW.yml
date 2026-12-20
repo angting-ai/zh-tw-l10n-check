@@ -1,0 +1,13 @@
+zh-TW:
+  greeting: "您好，%{name}！"
+  account:
+    sign_in: 登錄
+    sign_out: "登出"
+    deleted: "您的帳戶 %{mail} 已刪除。"
+  errors:
+    messages:
+      blank: "不能為空白"
+      too_long:
+        other: "過長（最多 %{count} 個字元）" # Chinese only needs "other"
+  upload_help: |
+    從您的電腦上傳文件到服務器。

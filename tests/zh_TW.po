@@ -1,0 +1,21 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: app.py:10
+msgid "Hello, %(name)s!"
+msgstr "%(name)s，您好！"
+
+#: app.py:12
+msgid "Delete %(count)d file"
+msgid_plural "Delete %(count)d files"
+msgstr[0] "刪除 %(count)d 個檔案"
+
+#: app.py:20
+msgid "Open the default folder"
+msgstr "打開默認文件夾"
+
+msgctxt "menu"
+msgid "Export"
+msgstr ""

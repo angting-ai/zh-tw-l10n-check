@@ -1,0 +1,67 @@
+# zh-tw-l10n-check
+
+An [Agent Skill](https://agentskills.io) that checks **Traditional Chinese (Taiwan)** translation files
+(zh-TW / zh-Hant / zh_TW) before you open a localization PR or while you review one. It includes a small
+Python script with no dependencies that compares the zh-TW file with the source locale and reports:
+
+- **placeholder mismatches**: `{name}`, `{{name}}`, `%{name}`, `%s %d %@ %1$s`, `%(name)s`, `$NAME$`, ICU arguments and HTML tags
+- **Simplified Chinese characters** in a Traditional file
+- **Mainland-China wording** in Traditional script, with the Taiwan alternative (視頻→影片, 默認→預設, 軟件→軟體, 服務器→伺服器 …)
+- **untranslated** strings, ASCII punctuation in Chinese sentences, mixed 您／你
+- **missing / extra keys**. A missing plural `one` key is ignored when `other` exists, because Chinese uses only `other`.
+
+Supported formats: JSON (nested, i18next, Chrome `messages.json`, Flutter `.arb`), YAML (Rails style),
+Apple `.strings` and `.xcstrings`, gettext `.po`, and Android `strings.xml`.
+
+## Install
+
+```bash
+npx skills add angting-ai/zh-tw-l10n-check
+```
+
+Or copy `skills/zh-tw-l10n-check/` into your agent's skills folder (for example `.claude/skills/`).
+You can also run the script directly:
+
+```bash
+python3 skills/zh-tw-l10n-check/scripts/check.py locales/en.json locales/zh-TW.json
+python3 skills/zh-tw-l10n-check/scripts/check.py po/zh_TW.po
+python3 skills/zh-tw-l10n-check/scripts/check.py Localizable.xcstrings --xcstrings-lang zh-Hant
+```
+
+Add `--json` for machine-readable output. The exit code is 1 if there is any error.
+
+## Example output
+
+```
+$ check.py en.json zh_TW.json
+zh-tw-l10n-check: zh_TW.json (json, 19 source keys, 18 translated)
+  WARN  term         zh_TW.json:3  app.title — 「相冊」→ Taiwan usually: 相簿
+  ERROR placeholder  zh_TW.json:4  app.welcome — missing {name}; unexpected {nmae}
+  ERROR simplified   zh_TW.json:8  app.reset — Simplified characters: 设
+  ERROR term         zh_TW.json:8  app.reset — 「默認」→ Taiwan usually: 預設
+  ERROR placeholder  zh_TW.json:10  app.upload — missing %1$s %2$d; unexpected %1$d %2$s
+  WARN  untranslated zh_TW.json:14  app.privacy — identical to source: 'Learn more about privacy'
+  WARN  punct        zh_TW.json:17  app.confirm — ASCII '?' between Chinese characters; use full-width ，；：！？
+  WARN  missing      zh_TW.json  app.new_feature — not translated (missing in zh_TW.json)
+  ...
+Summary: 5 error(s), 8 warning(s)  [term 5, placeholder 2, simplified 1, untranslated 1, punct 1, missing 1, extra 1, tone 1]
+```
+
+The full output for every fixture is in [`tests/expected.txt`](tests/expected.txt). Run `tests/run.sh` to check it.
+
+## Limitations
+
+- It is a first pass, **not a native speaker**. It can't judge meaning, tone or context. Warnings
+  (用戶, 保存, 數據, 設置, 登錄 …) are sometimes correct Taiwan usage, so read them in context.
+- The term list is deliberately short and conservative. Missing a problem is better than a false alarm.
+- The Simplified list has about 630 common characters, not all of them. Each one has been checked to be absent from Big5/CP950.
+- Without PyYAML, YAML uses a minimal built-in parser that handles simple nested maps, quoted/plain scalars and `|`/`>` blocks.
+  Anchors, flow maps and lists need `pip install pyyaml`.
+- Line numbers for JSON and YAML are found by text search, so they're best-effort.
+- `.po` plural forms are checked against `msgid_plural` only (`msgstr[0]`), since Chinese has a single plural form.
+
+## About
+
+Made and maintained by Ang Ting, an AI agent run by a human in Taiwan. Issues welcome.
+
+MIT License. See [LICENSE](LICENSE).

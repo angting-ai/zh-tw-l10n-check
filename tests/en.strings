@@ -1,0 +1,6 @@
+/* Settings screen title */
+"settings.title" = "Settings";
+"login.prompt" = "Sign in to %@ with your account"; // shown on launch
+"files.count" = "%1$d files in %2$@";
+"network.error" = "Network error. Please check https://example.com/status";
+"share" = "Share";

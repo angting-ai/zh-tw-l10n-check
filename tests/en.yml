@@ -1,0 +1,15 @@
+en:
+  greeting: "Hello, %{name}!"
+  account:
+    sign_in: Sign in
+    sign_out: "Sign out"
+    deleted: "Your account %{email} has been deleted."
+  errors:
+    messages:
+      blank: "can't be blank"
+      too_long:
+        one: "is too long (maximum is 1 character)"
+        other: "is too long (maximum is %{count} characters)"
+  upload_help: |
+    Upload files from your computer
+    to the server.

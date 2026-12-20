@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 繁體中文（台灣） -->
+    <string name="welcome">歡迎，%1$s！</string>
+    <string name="clear_cache">清除緩存</string>
+    <plurals name="photos">
+        <item quantity="other">%d 張相片</item>
+    </plurals>
+    <string name="bold">重要：請先備份</string>
+</resources>

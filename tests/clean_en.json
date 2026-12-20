@@ -1,0 +1,19 @@
+{
+  "notice": "Open Settings to turn on notifications, and sign in with your account.",
+  "saved": "The file was saved to the folder.",
+  "offline": "Can't connect to the server. Please check your network connection.",
+  "modem": "The modem has restarted.",
+  "help": "Fill in the form online.",
+  "issue": "There is a problem in the system.",
+  "doc_name": "Document name",
+  "derive": "Derive the result from the data.",
+  "paragraph": "Text paragraph",
+  "time": "There is actually still enough time.",
+  "videos": "{count, plural, one {# video} other {# videos}}",
+  "privacy": "Privacy Policy",
+  "tv": "TV and voice channels",
+  "export": "Export the Chinese file",
+  "storage": "Files stored in the folder",
+  "highlight": "Highlight and load faster",
+  "contacts": "Personal network and client app"
+}

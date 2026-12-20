@@ -1,0 +1,83 @@
+---
+name: zh-tw-l10n-check
+description: Check Traditional Chinese (Taiwan; zh-TW, zh-Hant, zh_TW) translation files before opening or while reviewing a localization PR. Finds broken placeholders, Simplified Chinese characters, Mainland-China wording written in Traditional script (視頻, 默認, 軟件, 服務器…), untranslated strings, and missing/extra keys in JSON, YAML, Apple .strings/.xcstrings, gettext .po and Android strings.xml. Use when adding or editing zh-TW/zh-Hant strings, reviewing a zh-TW PR, or when a maintainer asks for a Taiwan wording check.
+---
+
+# zh-TW localization check
+
+A first-pass checker for Traditional Chinese (Taiwan) translations. It catches
+the mechanical problems that make a zh-TW PR look careless. It is **not** a native
+speaker: it can't judge tone, accuracy or context, so you still read every warning.
+
+## When to use
+
+- Before opening a PR that adds or changes zh-TW / zh-Hant / zh_TW strings.
+- When reviewing someone else's zh-TW translation PR.
+- When a maintainer asks "can you check the Taiwan wording?".
+
+## Steps
+
+1. **Find the locale files.** Look for the source locale (usually `en`) and the
+   Taiwan one: `zh-TW.json`, `zh_TW.po`, `zh-Hant.lproj/Localizable.strings`,
+   `values-zh-rTW/strings.xml`, `config/locales/zh-TW.yml`, `Localizable.xcstrings`, …
+   e.g. `git ls-files | grep -iE 'zh[-_]?(tw|hant)'`.
+   If the project only has `zh-CN`/`zh-Hans`, don't run this on it — it's a different locale.
+2. **Run the script** (Python 3, no dependencies). It is `scripts/check.py` inside this skill's
+   folder (the folder containing this SKILL.md, e.g. `.claude/skills/zh-tw-l10n-check/`), not in the
+   project. Run it from the project root with the script's full path; the locale paths are the project's:
+   ```bash
+   CHECK=/path/to/skills/zh-tw-l10n-check/scripts/check.py   # this skill's folder
+   python3 "$CHECK" locales/en.json locales/zh-TW.json
+   python3 "$CHECK" config/locales/en.yml config/locales/zh-TW.yml
+   python3 "$CHECK" en.lproj/Localizable.strings zh-Hant.lproj/Localizable.strings
+   python3 "$CHECK" res/values/strings.xml res/values-zh-rTW/strings.xml
+   python3 "$CHECK" po/zh_TW.po                       # msgid vs msgstr
+   python3 "$CHECK" Localizable.xcstrings --xcstrings-lang zh-Hant
+   ```
+   The format comes from the file extension; override it with `--format json|yaml|strings|xcstrings|po|android`.
+   Add `--json` for machine-readable output. The exit code is 1 if there is any error.
+3. **Fix every ERROR.** A placeholder mismatch can crash the app or show raw `{name}`;
+   Simplified characters and clear Mainland terms (視頻, 默認, 軟件, 屏幕, 服務器…) are wrong for zh-TW.
+4. **Read each WARN in context and decide.** Terms like 用戶, 保存, 數據, 設置, 登錄 and 運行 are
+   sometimes correct in Taiwan (保存期限, 設置路標, 行星運行, 商標登錄, 統計數據, 餐廳菜單). Untranslated warnings may be product
+   names. Missing keys usually fall back to the source language, so check whether the project wants them
+   all translated. Don't "fix" a warning you can't justify.
+5. Fix only lines you touched or were asked about. Don't reformat the whole file or change keys.
+6. Run the script again and include the summary line in the PR description.
+
+## What it checks
+
+| Category | Level | What |
+|---|---|---|
+| placeholder | error | `{name}`, `{{name}}`, `%{name}`, `%s %d %@ %1$s`, `%(name)s`, Chrome `$NAME$`, ICU argument names, HTML/XML tags: anything missing or added compared with the source |
+| simplified | error | ~630 common Simplified-only characters (none of them exist in Big5/CP950) |
+| term | error/warn | Mainland wording in Traditional script, with the Taiwan alternative |
+| untranslated | warn | Same as the source and contains two or more English words |
+| punct | warn | ASCII `, ; : ! ?` between Chinese characters |
+| tone | warn | The file mixes 您 and 你 |
+| missing / extra | warn | Keys in only one of the two files. A missing plural `one`/`few` key is ignored when `other` exists, because Chinese uses only `other` |
+
+## Taiwan wording guidance
+
+- **Be consistent with 您 / 你.** Most apps use 您 in UI text. Follow the existing file and don't mix the two.
+- **Use full-width punctuation in Chinese sentences:** ，。：；！？「」（）. Use 「」 for quotes, not “”.
+  Keep ASCII inside code, placeholders, URLs, keyboard shortcuts and file names.
+- **Spacing:** follow the project's existing style for spaces between Chinese and Latin text or numbers.
+  If there is no style, don't change it.
+- **Use the platform's official terms.** Apple, Google/Android, Microsoft and the app stores publish zh-TW
+  terminology, e.g. 設定, 通知, 帳號, 登入, 檔案, 資料夾, 螢幕, 影片, 應用程式, 下載, 解除安裝.
+  If the project already has a glossary or a term it uses consistently, follow that instead.
+- Common Taiwan IT wording: 軟體, 程式, 伺服器, 網路, 資料庫, 預設, 連結, 列印, 記憶體, 快取, 外掛程式,
+  介面, 搜尋, 匯入／匯出, 重新整理, 載入, 欄位, 使用者.
+- Don't use OpenCC-style character conversion from zh-CN as a translation. It produces 視頻/默認/軟件.
+
+## PR etiquette
+
+- **Say whether a human native speaker reviewed it.** For example: "Checked with zh-tw-l10n-check; not yet
+  reviewed by a native Taiwanese speaker." Don't imply a review that didn't happen.
+- Read and follow the project's CONTRIBUTING guide and any **AI / LLM contribution policy**. If AI-assisted PRs
+  aren't allowed, don't open one.
+- Keep the PR focused: translation changes only, with no unrelated formatting churn. Explain any wording choice
+  that differs from the existing file.
+- If the project translates through a platform (Crowdin, Weblate, Transifex, Pontoon), contribute there
+  instead of editing the files directly, unless maintainers say otherwise.

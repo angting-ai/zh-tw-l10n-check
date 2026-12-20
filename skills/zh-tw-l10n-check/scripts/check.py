@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""First-pass checker for Traditional Chinese (Taiwan) translation files.
+
+Usage:
+  check.py SOURCE TARGET [--format auto|json|yaml|strings|xcstrings|po|android] [--json]
+  check.py Localizable.xcstrings [--xcstrings-lang zh-Hant]   (one file holds both)
+  check.py zh_TW.po                                           (msgid vs msgstr)
+
+Python 3 standard library only. PyYAML is used for YAML if it is installed;
+otherwise a small built-in parser handles simple Rails-style nested YAML
+(maps, quoted/plain scalars, | and > blocks; no anchors, flow maps or lists).
+Exit code: 1 if any error was found, 0 otherwise (warnings do not fail).
+"""
+import argparse, html, json, os, re, sys
+
+# ~630 common Simplified-only characters. Every one is absent from Big5/CP950
+# (Taiwan's Traditional charset) and is not a Traditional form in OpenCC.
+SIMPLIFIED = set(
+    "们这说时会对发经过还国开关问门间车东见长马鸟龙语设认让请应该运进动务员图书账号码络数库软视频态获择选"
+    "项单击键录储删辑显隐个为来实现从样当没给觉义业专丢两严丧临举乐习乡买乱争亏亚产亲亿仅仓仪众伞传伤伦伪"
+    "侠侣侦侧侨俭债倾偿兰兴养兽内册写军农冲决况冻净减凤凭凯刘则刚创别剂剧劝办励劲劳势勋区医华协卖卢卫却厅"
+    "历压厌厕县参双变叙叹吗启吴呜呗咏哑响哟唤啰啸团园围圆场块坚坛坝坟坠垄垒垦堕墙壮声壳壶处备够头夹夺奋奖"
+    "妆妇妈娱娄婴孙学宝审宪宫宽宾寻导寿将尔尘尝层属岁岂岗岛峡币师帐带帮庆庙废弃张弹强归彻径忆忧总恋恶恳悦"
+    "惧惩惯愤戏战户执扩扫扬抚抛抢护报担拟拥拦挡挣挤挥损换掷携摄摆摇摊撑敌断无旧旷昼晋晓晕暂术杀杂权条杨枪"
+    "标栏树桥档梦检楼横欢欧歼毁毕汇汉汤沟沪泪泽浅浆测济浏浓涛润涨渊渐温湾湿满滚滞滤滥潜灭灯灵灾灿炉点炼烁"
+    "烂烟热焕爱爷牵牺犹狭独猎猫献环玛珑琐电画畅疗疮疯盖盘睁矫矿砖础硕碍礼祸积称秽稳穷窃窍竞笔笼筛简箩类粮"
+    "紧纠红约级纪纯纲纳纵纷纸纹线练组细织终绍绑结绕绝统继绩续维综绿缓编缘缩缴罗罚罢职联聪肃肠肤肿胀胆胶脑"
+    "脚脱脸舰艺节芦苏茎药莱莹营萧萨蓝虑虽蚀蛮补衬袭装观规览讨训议讯记讲许论访证评识诉词译试诗诚话诞询详误"
+    "读课谁调谈谋谢谣谱货质贩贪贫购贯贴贵贷费贺贼资赏赔赖赚赛赞赠赵趋跃践踪轨转轮轰轻载较辅辆辈辉输边达迁"
+    "迈远违连迟递逻遗邮郑释鉴针钟钢钱钻铁铃铜铭银链销锁锅错锻镜闪闭闯闲闹闻阁阅队阳阴阵阶际陆陈险随难雾静"
+    "韩页顶顺须顾顿预领颗题颜额风飞饭饮饰饱馆驱驾验骂骗鸡鸣鸭麦黄齐齿龄")
+
+# Mainland-China usage written in Traditional script -> (Taiwan wording, level).
+# "warn" = also a normal word in Taiwan in some contexts; read it in context.
+E, W = "error", "warn"
+TERMS = {
+    "視頻": ("影片", E), "默認": ("預設", E), "缺省": ("預設", E), "軟件": ("軟體", E),
+    "屏幕": ("螢幕", E), "主屏幕": ("主畫面", E), "鼠標": ("滑鼠", E), "文件夾": ("資料夾", E),
+    "激活": ("啟用", E), "服務器": ("伺服器", E), "硬盤": ("硬碟", E), "內存": ("記憶體", E),
+    "打印": ("列印", E), "鏈接": ("連結", E), "文檔": ("文件", E), "賬號": ("帳號", E),
+    "賬戶": ("帳戶", E), "導航欄": ("導覽列", E), "音頻": ("音訊", E), "粘貼": ("貼上", E),
+    "數據庫": ("資料庫", E), "應用程序": ("應用程式", E), "存儲": ("儲存", E),
+    "分辨率": ("解析度", E), "小部件": ("小工具", E), "插件": ("外掛程式", E),
+    "文件名": ("檔名", E), "二維碼": ("QR 碼", E), "截屏": ("截圖", E), "兼容": ("相容", E),
+    "源代碼": ("原始碼", E), "互聯網": ("網際網路", E), "加載": ("載入", E),
+    "網絡": ("網路", E), "字段": ("欄位", E), "緩存": ("快取", E), "光標": ("游標", E),
+    "信息": ("資訊／訊息", W), "設置": ("設定", W), "用戶": ("使用者", W), "搜索": ("搜尋", W),
+    "界面": ("介面", W), "彈窗": ("彈出式視窗", W), "調試": ("偵錯", W), "相冊": ("相簿", W),
+    "導入": ("匯入", W), "導出": ("匯出", W), "創建": ("建立", W), "視圖": ("檢視", W),
+    "實時": ("即時", W), "卸載": ("解除安裝", W), "在線": ("線上", W), "菜單": ("選單", W),
+    "登錄": ("登入", W), "窗口": ("視窗", W), "刷新": ("重新整理", W), "點擊": ("點選／按一下", W),
+    "保存": ("儲存", W), "重置": ("重設", W), "獲取": ("取得", W), "運行": ("執行", W),
+    "數據": ("資料", W),
+}
+# Taiwan phrases that merely contain a flagged term; masked before matching.
+SAFE = ["數據機", "文件名稱", "內存在", "在線上", "在線性", "字段落", "兼容並蓄", "推導出",
+        "引導出", "誘導出", "引導入", "透視圖", "俯視圖", "剖視圖", "側視圖", "正視圖",
+        "其實時", "確實時", "事實時", "真實時", "現實時",
+        # word-boundary overlaps (電視+頻道, 中文+檔案, 店內+存放, 螢光+標記, 增加+載入 …)
+        "電視頻", "音頻道", "音頻率", "文檔案", "文檔名", "沉默認", "庫存儲", "存儲值",
+        "內存放", "內存款", "內存入", "內存貨", "內存取", "內存有", "光標記", "光標示",
+        "加載入", "加載具", "服務器材", "用戶端",
+        # non-computer networks, normal in Taiwan
+        "人際網絡", "人脈網絡", "社會網絡", "關係網絡", "交通網絡", "銷售網絡", "服務網絡"]
+TERM_RE = re.compile("|".join(sorted(map(re.escape, TERMS), key=len, reverse=True)))
+SAFE_RE = re.compile("|".join(map(re.escape, SAFE)))
+
+PH_RE = re.compile(r"""
+   (?P<dbl>\{\{\s*[\w.\-]+\s*\}\})
+  |(?P<ruby>%\{\w+\})
+  |(?P<pyname>%\(\w+\)[-\#0+]*\d*(?:\.\d+)?[a-zA-Z])
+  |(?P<pct>%%)
+  |(?P<printf>%(?:(?P<pos>\d+)\$)?[-+\#0]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|j|t|L|q)?[sdifuxXoeEgGcp@])
+  |(?P<chrome>\$[A-Za-z][A-Za-z0-9_]*\$)
+  |(?P<tag></?[A-Za-z][\w-]*(?:\s[^<>]*)?/?>|</?\d+>)""", re.X)
+ICU_ARG = re.compile(r"\{\s*([\w.]+)\s*(?:,\s*(\w+)\s*)?([,}])")
+ICU_BRANCH = re.compile(r"\s*(?:offset:\s*\d+\s*)?([=\w-]+)\s*\{")
+PLURAL_KEY = re.compile(r"(?<=[._])(zero|one|two|few|many)$")
+CJK = r"[\u3400-\u9fff]"
+PUNCT_RE = re.compile(CJK + r"\s*([,;:!?])\s*(?=" + CJK + ")")
+LOCALE_RE = re.compile(r"^[a-z]{2,3}([-_][A-Za-z0-9]+)*$")
+
+def _skip_braces(s, i):
+    depth = 0
+    for j in range(i, len(s)):
+        depth += {"{": 1, "}": -1}.get(s[j], 0)
+        if depth == 0:
+            return j + 1
+    return len(s)
+
+def _icu(s, i, out):
+    """Collect ICU/brace argument names; returns index of the unmatched '}'."""
+    while i < len(s):
+        if s[i] == "}":
+            return i
+        if s[i] != "{":
+            i += 1
+            continue
+        m = ICU_ARG.match(s, i)
+        if not m:
+            i = _skip_braces(s, i)
+            continue
+        out.add("{%s}" % m.group(1))
+        i = m.end()
+        if m.group(3) == "}":
+            continue
+        if m.group(2) in ("plural", "select", "selectordinal"):
+            while True:
+                b = ICU_BRANCH.match(s, i)
+                if not b:
+                    break
+                i = _icu(s, b.end(), out) + 1
+            j = s.find("}", i)
+            i = j + 1 if j >= 0 else len(s)
+        else:
+            i = _skip_braces(s, m.start())
+    return i
+
+def placeholders(s):
+    """Return (set of normalised placeholders, text with placeholders removed)."""
+    found, auto = set(), [0]
+
+    def sub(m):
+        kind, t = m.lastgroup, m.group(0)
+        if kind == "printf":
+            conv = re.sub(r"^%(\d+\$)?[-+#0]*\d*(\.\d+)?", "", t)
+            if not m.group("pos"):
+                auto[0] += 1
+            found.add("%%%s$%s" % (m.group("pos") or auto[0], conv))
+        elif kind == "tag":
+            name = re.match(r"</?\s*([\w-]+)", t).group(1).lower()
+            found.add(("</%s>" if t.startswith("</") else "<%s>") % name)
+        elif kind == "dbl":
+            found.add("{{%s}}" % t[2:-2].strip())
+        elif kind != "pct":
+            found.add(t)
+        return " "
+
+    rest = PH_RE.sub(sub, s)
+    i = 0
+    while i < len(rest):
+        i = _icu(rest, i, found) + 1
+    return found, rest
+
+# ---------------------------------------------------------------- loaders
+# Each loader returns {key: (value, line_or_None)} in file order.
+
+def read_text(path):
+    raw = open(path, "rb").read()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8-sig")
+
+def flatten(obj, prefix, out):
+    if isinstance(obj, dict):
+        if isinstance(obj.get("message"), str) and set(obj) <= {"message", "description", "placeholders"}:
+            out[prefix] = (obj["message"], None)          # Chrome extension messages.json
+            return
+        for k, v in obj.items():
+            if not prefix and str(k).startswith("@"):     # Flutter .arb metadata
+                continue
+            flatten(v, "%s.%s" % (prefix, k) if prefix else str(k), out)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            flatten(v, "%s[%d]" % (prefix, i), out)
+    elif obj is not None:
+        out[prefix] = (obj if isinstance(obj, str) else str(obj), None)
+
+def strip_locale_root(d):
+    if isinstance(d, dict) and len(d) == 1 and LOCALE_RE.match(str(next(iter(d)))):
+        return next(iter(d.values()))
+    return d
+
+def load_json(text):
+    out = {}
+    flatten(json.loads(text), "", out)
+    return out
+
+def _yaml_scalar(v):
+    m = re.match(r'\s*("(?:[^"\\]|\\.)*")|\s*\'((?:[^\']|\'\')*)\'', v)
+    if m and m.group(1):
+        try:
+            return json.loads(m.group(1))
+        except ValueError:
+            return m.group(1)[1:-1]
+    if m:
+        return m.group(2).replace("''", "'")
+    return re.sub(r"\s+#.*$", "", v.strip())
+
+def load_yaml_fallback(text):
+    out, stack, lines, i = {}, [], text.splitlines(), 0
+    key_re = re.compile(r"^(\s*)(\"[^\"]*\"|'[^']*'|[^\s#'\"-][^:]*?)\s*:(?:\s+(.*))?$")
+    while i < len(lines):
+        m = key_re.match(lines[i])
+        i += 1
+        if not m:
+            continue
+        ind, key, val = len(m.group(1)), m.group(2).strip("\"'"), (m.group(3) or "").strip()
+        while stack and stack[-1][0] >= ind:
+            stack.pop()
+        path = [k for _, k in stack] + [key]
+        if not val or val.startswith(("#", "&")):
+            stack.append((ind, key))
+        elif val[:1] in "|>":
+            block = []
+            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > ind):
+                block.append(lines[i].strip())
+                i += 1
+            joined = ("\n" if val[0] == "|" else " ").join(block).strip()
+            out[".".join(path)] = (joined + ("\n" if val in "|>" else ""), i - len(block) + 1)
+        else:
+            out[".".join(path)] = (_yaml_scalar(val), i)
+    if len({k.split(".")[0] for k in out}) == 1 and LOCALE_RE.match(next(iter(out), "x.").split(".")[0]):
+        out = {k.split(".", 1)[1]: v for k, v in out.items() if "." in k}
+    return out
+
+def load_yaml(text):
+    try:
+        if os.environ.get("ZHTW_NO_PYYAML"):
+            raise ImportError
+        import yaml
+    except ImportError:
+        return load_yaml_fallback(text)
+    out = {}
+    flatten(strip_locale_root(yaml.safe_load(text)), "", out)
+    return out
+
+def _unescape_c(s):
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t", "r": "\r"}.get(m.group(1), m.group(1)), s)
+
+def load_strings(text):
+    tok = r'"(?:[^"\\]|\\.)*"|/\*.*?\*/|//[^\n]*'
+    text = re.sub(tok, lambda m: m.group(0) if m.group(0)[0] == '"' else
+                  re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    out = {}
+    for m in re.finditer(r'"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;', text):
+        out[_unescape_c(m.group(1))] = (_unescape_c(m.group(2)), text.count("\n", 0, m.start()) + 1)
+    return out
+
+def _android_text(s):
+    s = re.sub(r"^\s*<!\[CDATA\[(.*)\]\]>\s*$", r"\1", s, flags=re.S).strip()
+    if len(s) > 1 and s[0] == s[-1] == '"':
+        s = s[1:-1]
+    return html.unescape(_unescape_c(s))
+
+def load_android(text):
+    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    out = {}
+    for m in re.finditer(r"<(string|plurals|string-array)\b([^>]*?)(?:/>|>(.*?)</\1>)", text, re.S):
+        name = re.search(r'name="([^"]+)"', m.group(2))
+        if not name or 'translatable="false"' in m.group(2) or m.group(3) is None:
+            continue
+        if m.group(1) == "string":
+            out[name.group(1)] = (_android_text(m.group(3)), text.count("\n", 0, m.start()) + 1)
+            continue
+        for n, it in enumerate(re.finditer(r"<item\b([^>]*)>(.*?)</item>", m.group(3), re.S)):
+            q = re.search(r'quantity="(\w+)"', it.group(1))
+            line = text.count("\n", 0, m.start(3) + it.start()) + 1
+            out["%s.%s" % (name.group(1), q.group(1) if q else n)] = (_android_text(it.group(2)), line)
+    return out
+
+def load_po(text):
+    src, tgt, cur, last = {}, {}, {}, None
+
+    def flush():
+        if cur.get("msgid"):
+            key = (cur["msgctxt"] + " | " if "msgctxt" in cur else "") + cur["msgid"]
+            src[key] = (cur.get("msgid_plural", cur["msgid"]), cur.get("_line"))
+            val = cur.get("msgstr", cur.get("msgstr[0]", ""))
+            if val:
+                tgt[key] = (val, cur.get("_line"))
+        cur.clear()
+
+    for ln, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        m = re.match(r"(msgctxt|msgid_plural|msgid|msgstr(?:\[\d+\])?)\s+(\".*\")$", line)
+        if m:
+            last = m.group(1)
+            if last == "msgctxt" or (last == "msgid" and "msgid" in cur):
+                flush()
+            cur[last] = json.loads(m.group(2))
+            if last.startswith("msgstr") and "_line" not in cur:
+                cur["_line"] = ln
+        elif line.startswith('"') and last:
+            cur[last] += json.loads(line)
+        elif not line:
+            flush()
+            last = None
+    flush()
+    return src, tgt
+
+def load_xcstrings(text, lang):
+    data, src, tgt = json.loads(text), {}, {}
+    source_lang = data.get("sourceLanguage", "en")
+
+    def units(loc, prefix):
+        if "stringUnit" in loc:
+            yield prefix, loc["stringUnit"].get("value", "")
+        for vtype, variants in loc.get("variations", {}).items():
+            for k, sub in variants.items():
+                yield from units(sub, "%s|%s.%s" % (prefix, vtype, k))
+
+    for key, entry in data.get("strings", {}).items():
+        if entry.get("shouldTranslate") is False:
+            continue
+        locs = entry.get("localizations", {})
+        s = dict(units(locs[source_lang], key)) if source_lang in locs else {key: key}
+        src.update({k: (v, None) for k, v in s.items()})
+        if lang in locs:
+            tgt.update({k: (v, None) for k, v in units(locs[lang], key)})
+    return src, tgt
+
+EXT = {".json": "json", ".arb": "json", ".yml": "yaml", ".yaml": "yaml", ".strings": "strings",
+       ".xcstrings": "xcstrings", ".po": "po", ".pot": "po", ".xml": "android"}
+LOADERS = {"json": load_json, "yaml": load_yaml, "strings": load_strings, "android": load_android}
+
+def find_line(lines, key, value):
+    """Best-effort line lookup for formats whose parser has no positions."""
+    first = value.strip().splitlines()[0][:24] if value.strip() else ""
+    needles = [json.dumps(first, ensure_ascii=False)[1:-1], first] if first else []
+    leaf = re.split(r"[.|]", key)[-1]
+    for needle in needles + ['"%s"' % leaf, "%s:" % leaf]:
+        for n, line in enumerate(lines, 1):
+            if needle and needle in line:
+                return n
+    return None
+
+# ---------------------------------------------------------------- checks
+
+def check(src, tgt, tgt_lines, tgt_name):
+    issues = []
+
+    def add(level, cat, key, msg, line=None):
+        if line is None and key in tgt:
+            line = tgt[key][1] or find_line(tgt_lines, key, tgt[key][0])
+        issues.append({"level": level, "category": cat, "key": key, "line": line, "message": msg})
+
+    you, nin = [], []
+    for key, (val, _) in tgt.items():
+        if key not in src:
+            continue
+        sval = src[key][0]
+        sph, _ = placeholders(sval)
+        tph, trest = placeholders(val)
+        missing, extra = sorted(sph - tph), sorted(tph - sph)
+        if missing or extra:
+            msg = "; ".join(p for p in ("missing " + " ".join(missing) if missing else "",
+                                        "unexpected " + " ".join(extra) if extra else "") if p)
+            add(E, "placeholder", key, msg)
+        simp = "".join(dict.fromkeys(c for c in val if c in SIMPLIFIED))
+        if simp:
+            add(E, "simplified", key, "Simplified characters: " + " ".join(simp))
+        seen = set()
+        for m in TERM_RE.finditer(SAFE_RE.sub(lambda m: "\0" * len(m.group(0)), val)):
+            if m.group(0) not in seen:
+                seen.add(m.group(0))
+                tw, level = TERMS[m.group(0)]
+                add(level, "term", key, "「%s」→ Taiwan usually: %s" % (m.group(0), tw))
+        if val == sval and len(re.findall(r"[A-Za-z]{2,}", trest)) >= 2 and not re.match(r"\s*(https?://|\S+@\S+$)", val):
+            add(W, "untranslated", key, "identical to source: %r" % val[:60])
+        for m in PUNCT_RE.finditer(val):
+            add(W, "punct", key, "ASCII '%s' between Chinese characters; use full-width ，；：！？" % m.group(1))
+        (nin if "您" in val else you if "你" in val else []).append(key)
+
+    for key in src:
+        if key not in tgt:
+            m = PLURAL_KEY.search(key)
+            if m and PLURAL_KEY.sub("other", key) in tgt:
+                continue          # Chinese has only the "other" plural category
+            add(W, "missing", key, "not translated (missing in %s)" % tgt_name)
+    for key in tgt:
+        if key not in src:
+            add(W, "extra", key, "key not in source (stale or misspelled?)")
+    if you and nin:
+        minority, word = (you, "你") if len(you) <= len(nin) else (nin, "您")
+        add(W, "tone", minority[0], "mixed 您 (%d strings) and 你 (%d); %s used in: %s"
+            % (len(nin), len(you), word, ", ".join(minority[:5]) + (" …" if len(minority) > 5 else "")))
+    return issues
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Check zh-TW (Traditional Chinese, Taiwan) translation files.")
+    ap.add_argument("files", nargs="+", help="SOURCE TARGET, or a single .po / .xcstrings file")
+    ap.add_argument("--format", default="auto", choices=["auto"] + sorted(set(EXT.values())))
+    ap.add_argument("--xcstrings-lang", default="zh-Hant", help="target language in .xcstrings (default zh-Hant)")
+    ap.add_argument("--json", action="store_true", help="machine-readable output")
+    a = ap.parse_args(argv)
+    if len(a.files) > 2:
+        ap.error("give at most two files")
+    fmt = a.format if a.format != "auto" else EXT.get(os.path.splitext(a.files[-1])[1].lower())
+    if not fmt:
+        ap.error("cannot guess format of %s; pass --format" % a.files[-1])
+    tgt_path = a.files[-1]
+    for f in a.files:
+        if not os.path.isfile(f):
+            ap.error("no such file: %s" % f)
+    tgt_text = read_text(tgt_path)
+    if fmt == "xcstrings":
+        src, tgt = load_xcstrings(tgt_text, a.xcstrings_lang)
+    elif fmt == "po":
+        src, tgt = load_po(tgt_text)
+    elif len(a.files) == 2:
+        src, tgt = LOADERS[fmt](read_text(a.files[0])), LOADERS[fmt](tgt_text)
+    else:
+        ap.error("%s format needs SOURCE and TARGET files" % fmt)
+    issues = check(src, tgt, tgt_text.splitlines(), os.path.basename(tgt_path))
+    counts = {}
+    for i in issues:
+        counts[i["category"]] = counts.get(i["category"], 0) + 1
+    errors = sum(i["level"] == E for i in issues)
+    if a.json:
+        json.dump({"source": a.files[0] if len(a.files) == 2 else None, "target": tgt_path, "format": fmt,
+                   "keys": {"source": len(src), "target": len(tgt)}, "errors": errors,
+                   "warnings": len(issues) - errors, "counts": counts, "issues": issues},
+                  sys.stdout, ensure_ascii=False, indent=2)
+        print()
+    else:
+        print("zh-tw-l10n-check: %s (%s, %d source keys, %d translated)" % (tgt_path, fmt, len(src), len(tgt)))
+        for i in issues:
+            where = "%s:%s" % (os.path.basename(tgt_path), i["line"]) if i["line"] else os.path.basename(tgt_path)
+            key = i["key"] if len(i["key"]) <= 50 else i["key"][:47] + "..."
+            print("  %-5s %-12s %s  %s — %s" % (i["level"].upper(), i["category"], where, key, i["message"]))
+        print("Summary: %d error(s), %d warning(s)%s" % (errors, len(issues) - errors,
+              "  [" + ", ".join("%s %d" % kv for kv in counts.items()) + "]" if counts else ""))
+    return 1 if errors else 0
+
+if __name__ == "__main__":
+    sys.exit(main())

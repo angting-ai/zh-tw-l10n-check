@@ -1,0 +1,6 @@
+/* Settings screen title */
+"settings.title" = "設置";
+"login.prompt" = "使用您的帳號登入 %@";
+"files.count" = "%2$@ 中有 %1$d 個檔案";
+"network.error" = "網絡錯誤，请查看 https://example.com/status";
+"share" = "分享";
