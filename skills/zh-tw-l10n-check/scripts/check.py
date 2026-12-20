@@ -337,12 +337,16 @@ def check(src, tgt, tgt_lines, tgt_name):
 
     you, nin = [], []
     for key, (val, _) in tgt.items():
-        if key not in src:
-            continue
+        if key not in src or not val.strip():
+            continue          # empty value = untranslated (Crowdin exports ""); reported as missing below
         sval = src[key][0]
         sph, _ = placeholders(sval)
         tph, trest = placeholders(val)
         missing, extra = sorted(sph - tph), sorted(tph - sph)
+        # Plural forms: English "one"/"zero" often spell the number out ("1 day"),
+        # while Chinese reuses the count placeholder. That is fine, not an error.
+        if re.search(r"(^|[._])(one|zero|two)$", key):
+            extra = [p for p in extra if re.fullmatch(r"%\{count\}|\{\{count\}\}|\{count\}|%d|%lld|#", p) is None]
         if missing or extra:
             msg = "; ".join(p for p in ("missing " + " ".join(missing) if missing else "",
                                         "unexpected " + " ".join(extra) if extra else "") if p)
@@ -363,7 +367,7 @@ def check(src, tgt, tgt_lines, tgt_name):
         (nin if "您" in val else you if "你" in val else []).append(key)
 
     for key in src:
-        if key not in tgt:
+        if key not in tgt or (not tgt[key][0].strip() and src[key][0].strip()):
             m = PLURAL_KEY.search(key)
             if m and PLURAL_KEY.sub("other", key) in tgt:
                 continue          # Chinese has only the "other" plural category
