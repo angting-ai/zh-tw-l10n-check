@@ -15,5 +15,6 @@
   "export": "匯出中文檔案",
   "storage": "資料夾內存放的檔案",
   "highlight": "螢光標記並增加載入速度",
-  "contacts": "人際網絡與用戶端程式"
+  "contacts": "人際網絡與用戶端程式",
+  "tenant": "Microsoft 租用戶"
 }

@@ -15,5 +15,6 @@
   "export": "Export the Chinese file",
   "storage": "Files stored in the folder",
   "highlight": "Highlight and load faster",
-  "contacts": "Personal network and client app"
+  "contacts": "Personal network and client app",
+  "tenant": "Microsoft tenant"
 }
