@@ -59,7 +59,9 @@ Real problems it found included:
 - a broken tag (`<ownload/>` for `<download/>`);
 - a translation added an `{username}` the source does not have;
 - Mainland terms in Taiwan files (光標, 鏈接, 網絡, 插件, 導航欄);
-- a string with about 4,100 characters of leftover machine-translation output and spam appended to it (reported upstream as outline/outline#15124).
+- a string with about 4,100 characters of leftover machine-translation output and spam appended to it (reported upstream as outline/outline#15124; the maintainer fixed it).
+
+Also run on OpenTodo's zh-TW catalog (8,366 strings, English text as keys, with `--keys-as-source --context-sep "|"`): 0 errors; and as the pre-PR check for our own Girru zh-Hant files (desktop, server, sign-in: 0 errors).
 
 Whether a fix can go in as a pull request depends on the project: several of these use Crowdin or Weblate, so check how the project takes translations before opening one.
 
