@@ -1,1 +1,1 @@
-{"menu": {"save": "Save", "saveAs": "Save as…", "cancel": "Cancel"}, "dialog": {"save": "Save", "close": "Close", "retry": "Upload failed — retry"}}
+{"menu": {"save": "Save", "saveAs": "Save as…", "cancel": "Cancel"}, "dialog": {"save": "Save", "close": "Close", "retry": "Upload failed — retry", "delAsk": "Delete all?", "del": "Delete all"}}

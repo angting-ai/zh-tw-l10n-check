@@ -391,7 +391,8 @@ TRAIL = r"[\s.\u2026:!?\u3002\uff1a\uff01\uff1f\uff0e]+$"   # . … : ! ? 。 �
 
 def _norm_src(s):
     """Short UI label used for the consistency check: lower case, no trailing punctuation."""
-    t = re.sub(TRAIL, "", s.strip()).lower()
+    q = "?" if re.search(r"[?\uff1f]\s*$", s) else ""      # a question title is not the button with the same words
+    t = re.sub(TRAIL, "", s.strip()).lower() + q
     return t if t and len(t.split()) <= 3 and not placeholders(t)[0] and re.search(r"[a-z]{2}", t) else None
 
 def consistency(pairs):

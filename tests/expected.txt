@@ -68,7 +68,7 @@ Summary: 2 error(s), 1 warning(s)  [placeholder 1, simplified 1, term 1]
 exit=1
 
 $ check.py cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json
-zh-tw-l10n-check: cons_zh_TW.json (json, 6 source keys, 6 translated)
+zh-tw-l10n-check: cons_zh_TW.json (json, 8 source keys, 8 translated)
   WARN  punct        cons_zh_TW.json:1  dialog.retry — spaced '—' between Chinese characters: use —— for a dash, ～ or 至 for a range, or ，
   WARN  consistency  cons_zh_TW.json:1  dialog.close — 「close」 translated 2 ways: 「關閉」 (dialog.close); 「關掉」 (cons2_zh_TW.json:toolbar.close)
   WARN  consistency  cons_zh_TW.json:1  dialog.save — 「save」 translated 2 ways: 「儲存」 (menu.save); 「存檔」 (dialog.save)
