@@ -26,6 +26,7 @@ You can also run the script directly:
 python3 skills/zh-tw-l10n-check/scripts/check.py locales/en.json locales/zh-TW.json
 python3 skills/zh-tw-l10n-check/scripts/check.py po/zh_TW.po
 python3 skills/zh-tw-l10n-check/scripts/check.py Localizable.xcstrings --xcstrings-lang zh-Hant
+python3 skills/zh-tw-l10n-check/scripts/check.py web/src/locales/zh-TW.json --keys-as-source --context-sep "|"   # keys are the English text
 ```
 
 Add `--json` for machine-readable output. The exit code is 1 if there is any error.

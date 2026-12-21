@@ -9,7 +9,7 @@ fail=0
 {
   for args in "en.json zh_TW.json" "en.yml zh-TW.yml" "en.strings zh-Hant.strings" \
               "en.xml zh-rTW.xml" "zh_TW.po" "Localizable.xcstrings" \
-              "clean_en.json clean_zh_TW.json"; do
+              "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |"; do
     echo "\$ check.py $args"
     python3 "$CHECK" $args
     echo "exit=$?"

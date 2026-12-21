@@ -5,6 +5,7 @@ Usage:
   check.py SOURCE TARGET [--format auto|json|yaml|strings|xcstrings|po|android] [--json]
   check.py Localizable.xcstrings [--xcstrings-lang zh-Hant]   (one file holds both)
   check.py zh_TW.po                                           (msgid vs msgstr)
+  check.py zh-TW.json --keys-as-source [--context-sep "|"]    (keys are the English text)
 
 Python 3 standard library only. PyYAML is used for YAML if it is installed;
 otherwise a small built-in parser handles simple Rails-style nested YAML
@@ -387,6 +388,10 @@ def main(argv=None):
     ap.add_argument("--format", default="auto", choices=["auto"] + sorted(set(EXT.values())))
     ap.add_argument("--xcstrings-lang", default="zh-Hant", help="target language in .xcstrings (default zh-Hant)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--keys-as-source", action="store_true",
+                    help="one JSON/YAML file whose keys are the English source text (gettext-style natural keys)")
+    ap.add_argument("--context-sep", default=None,
+                    help="with --keys-as-source: a key ending in SEP+word is a context suffix, e.g. '|' for 'Open|menu'")
     a = ap.parse_args(argv)
     if len(a.files) > 2:
         ap.error("give at most two files")
@@ -402,6 +407,17 @@ def main(argv=None):
         src, tgt = load_xcstrings(tgt_text, a.xcstrings_lang)
     elif fmt == "po":
         src, tgt = load_po(tgt_text)
+    elif a.keys_as_source:
+        if len(a.files) != 1:
+            ap.error("--keys-as-source takes one file")
+        tgt = LOADERS[fmt](tgt_text)
+        def strip_ctx(k):
+            if a.context_sep and a.context_sep in k:
+                head, tail = k.rsplit(a.context_sep, 1)
+                if tail and " " not in tail and len(tail) <= 40:
+                    return head
+            return k
+        src = {k: (strip_ctx(k), None) for k in tgt}
     elif len(a.files) == 2:
         src, tgt = LOADERS[fmt](read_text(a.files[0])), LOADERS[fmt](tgt_text)
     else:

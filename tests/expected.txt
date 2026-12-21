@@ -59,3 +59,11 @@ zh-tw-l10n-check: clean_zh_TW.json (json, 18 source keys, 18 translated)
 Summary: 0 error(s), 0 warning(s)
 exit=0
 
+$ check.py keys_zh_TW.json --keys-as-source --context-sep |
+zh-tw-l10n-check: keys_zh_TW.json (json, 5 source keys, 5 translated)
+  ERROR placeholder  keys_zh_TW.json:5  Hello {name} — missing {name}; unexpected {名字}
+  ERROR simplified   keys_zh_TW.json:6  Save settings — Simplified characters: 设
+  WARN  term         keys_zh_TW.json:6  Save settings — 「保存」→ Taiwan usually: 儲存
+Summary: 2 error(s), 1 warning(s)  [placeholder 1, simplified 1, term 1]
+exit=1
+

@@ -33,6 +33,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
    python3 "$CHECK" res/values/strings.xml res/values-zh-rTW/strings.xml
    python3 "$CHECK" po/zh_TW.po                       # msgid vs msgstr
    python3 "$CHECK" Localizable.xcstrings --xcstrings-lang zh-Hant
+   python3 "$CHECK" zh-TW.json --keys-as-source --context-sep "|"   # keys are the English source text (i18next natural keys, gettext-style JSON)
    ```
    The format comes from the file extension; override it with `--format json|yaml|strings|xcstrings|po|android`.
    Add `--json` for machine-readable output. The exit code is 1 if there is any error.
