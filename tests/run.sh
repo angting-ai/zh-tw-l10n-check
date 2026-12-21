@@ -11,7 +11,8 @@ fail=0
               "en.xml zh-rTW.xml" "zh_TW.po" "Localizable.xcstrings" \
               "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |" \
               "cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json" \
-              "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po"; do
+              "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po" \
+              "gl_en.json gl_zh_TW.json --glossary glossary.txt"; do
     echo "\$ check.py $args"
     python3 "$CHECK" $args
     echo "exit=$?"
@@ -35,6 +36,9 @@ python3 "$CHECK" --json cons_en.json cons_zh_TW.json --also cons2_en.json cons2_
 # A format mismatch in --also must be a clean usage error (exit 2), not a traceback.
 python3 "$CHECK" cons_en.json cons_zh_TW.json --also en.yml zh-TW.yml >/dev/null 2>&1; [ $? = 2 ] \
   || { echo "FAIL: --also format mismatch"; fail=1; }
+# A malformed glossary line must be a clean usage error naming file:line.
+python3 "$CHECK" gl_en.json gl_zh_TW.json --glossary bad_glossary.txt 2>&1 >/dev/null | grep -q 'bad_glossary.txt:1' \
+  || { echo "FAIL: bad glossary line"; fail=1; }
 # No character in the Simplified list may exist in Big5 / CP950 (Taiwan Traditional).
 python3 - "$CHECK" <<'PY' || fail=1
 import importlib.util, sys

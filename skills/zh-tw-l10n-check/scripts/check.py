@@ -420,6 +420,56 @@ def consistency(pairs):
         issues.append({"level": W, "category": "consistency", "key": key, "line": line, "message": msg})
     return issues
 
+def load_glossary(path):
+    """One rule per line: `agent = 代理, 代理程式 ! 代理人, 智能體`
+    (English = expected Chinese, any one is enough ! words to avoid). Full-width ＝ ！ ， 、 work too.
+    A line starting with # is a comment, and so is ` # ` (space, #, space) and what follows."""
+    try:
+        text = read_text(path)
+    except (OSError, UnicodeDecodeError) as x:
+        raise ValueError("cannot read glossary %s: %s" % (path, x))
+    rules = []
+    for n, line in enumerate(text.splitlines(), 1):
+        line = line.translate(str.maketrans({"＝": "=", "！": "!", "，": ",", "、": ","}))
+        line = re.sub(r"\s#\s.*$", "", line).strip()
+        if not line or line.startswith("#"):
+            continue
+        where = "%s:%d" % (path, n)
+        if line.count("=") != 1:
+            raise ValueError("%s: expected one `english = 中文` per line" % where)
+        en, zh = (x.strip() for x in line.split("=", 1))
+        want, _, avoid = zh.partition("!")
+        want = [w.strip() for w in want.split(",") if w.strip()]
+        avoid = [w.strip() for w in re.split(r"[,!]", avoid) if w.strip()]
+        if not re.search(r"\w", en):
+            raise ValueError("%s: the English side is empty" % where)
+        if not want and not avoid:
+            raise ValueError("%s: give the Chinese term, or words to avoid after !" % where)
+        words = r"\s+".join(re.escape(w) for w in en.split())
+        stem = words[:-1] + "(?:y|ies)" if re.search(r"[^aeiou]y$", en, re.I) else words + "(?:s|es)?"
+        rules.append((re.compile(r"(?<![\w./-])" + stem + r"(?![\w/-]|\.\w)", re.I), en, want, avoid))
+    return rules
+
+def glossary_check(src, tgt, rules, tgt_lines):
+    issues = []
+    for key, (val, line) in tgt.items():
+        if key not in src or not val.strip() or val == src[key][0]:
+            continue
+        text = re.sub(r"\{\s*[\w.]+\s*\}", " ", placeholders(src[key][0])[1])   # {agent} is a name, not the word
+        for rx, en, want, avoid in rules:
+            if not rx.search(text):
+                continue
+            bad = [w for w in avoid if w in val]
+            if bad:
+                msg = "「%s」 for 「%s」; glossary says %s" % ("」「".join(bad), en, "、".join("「%s」" % w for w in want) or "avoid it")
+            elif want and not any(w in val for w in want):
+                msg = "「%s」 without %s (glossary)" % (en, "、".join("「%s」" % w for w in want))
+            else:
+                continue
+            issues.append({"level": W, "category": "glossary", "key": key,
+                           "line": line or find_line(tgt_lines, key, val), "message": msg})
+    return issues
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check zh-TW (Traditional Chinese, Taiwan) translation files.")
     ap.add_argument("files", nargs="+", help="SOURCE TARGET, or a single .po / .xcstrings file")
@@ -433,6 +483,9 @@ def main(argv=None):
     ap.add_argument("--also", nargs=2, action="append", default=[], metavar=("SOURCE", "TARGET"),
                     help="another SOURCE TARGET pair of the same format, used only for the cross-file "
                          "consistency check (same short English label translated two ways); repeatable")
+    ap.add_argument("--glossary", metavar="FILE",
+                    help="project word list, one `english = 中文 ! avoid1, avoid2` per line; warns when a string "
+                         "with the English word lacks the Chinese, or uses a word to avoid")
     ap.add_argument("--no-consistency", action="store_true", help="skip the consistency check")
     a = ap.parse_args(argv)
     if len(a.files) > 2:
@@ -489,6 +542,14 @@ def main(argv=None):
             ap.error("cannot read --also %s %s as %s: %s" % (s2, t2, fmt, x))
     if not a.no_consistency:
         issues += consistency(pairs)
+    if a.glossary:
+        if not os.path.isfile(a.glossary):
+            ap.error("no such file: %s" % a.glossary)
+        try:
+            rules = load_glossary(a.glossary)
+        except ValueError as x:
+            ap.error(str(x))
+        issues += glossary_check(src, tgt, rules, tgt_text.splitlines())
     counts = {}
     for i in issues:
         counts[i["category"]] = counts.get(i["category"], 0) + 1

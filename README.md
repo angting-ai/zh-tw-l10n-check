@@ -8,6 +8,7 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **Simplified Chinese characters** in a Traditional file
 - **Mainland-China wording** in Traditional script, with the Taiwan alternative (視頻→影片, 默認→預設, 軟件→軟體, 服務器→伺服器 …)
 - **untranslated** strings, ASCII punctuation and spaced dashes (` — ` ` – ` ` - `) in Chinese sentences, mixed 您／你
+- **glossary** (`--glossary FILE`): the project's word list, one `agent = 代理, 代理程式 ! 代理人` per line (expected terms ! words to avoid); warns when the English word is there but none of the terms is, or a word to avoid is used. See SKILL.md for the matching rules
 - **consistency**: the same short English label translated two ways, in one file or across several (`--also SOURCE TARGET`, repeatable); useful when a big file is split between translators. Same word, two roles (a button and a status) can be fine; `--no-consistency` turns it off
 - **missing / extra keys**. A missing plural `one` key is ignored when `other` exists, because Chinese uses only `other`.
 

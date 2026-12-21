@@ -1,0 +1,6 @@
+# English = expected Chinese ! words to avoid
+agent = 代理 ! 代理人
+board = 看板   # a comment after a space-hash-space
+library ＝ 資源庫 ！ 程式庫、函式庫
+pull request = Pull Request ! 提取要求 ! 拉取請求
+hashtag = #標籤

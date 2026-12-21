@@ -36,6 +36,8 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
    # one file per screen (locales/en/*.json): check one, compare its terms with the others
    python3 "$CHECK" locales/en/chat.json locales/zh-Hant/chat.json \
      --also locales/en/settings.json locales/zh-Hant/settings.json
+   # the project's own word list (e.g. from its translation issue): agent = 代理 ! 代理人
+   python3 "$CHECK" locales/en/chat.json locales/zh-Hant/chat.json --glossary glossary.txt
    python3 "$CHECK" zh-TW.json --keys-as-source --context-sep "|"   # keys are the English source text (i18next natural keys, gettext-style JSON)
    ```
    The format comes from the file extension; override it with `--format json|yaml|strings|xcstrings|po|android`.
@@ -63,6 +65,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 | term | error/warn | Mainland wording in Traditional script, with the Taiwan alternative |
 | untranslated | warn | Same as the source and contains two or more English words |
 | punct | warn | ASCII `, ; : ! ?` between Chinese characters; a spaced dash (` — `, ` – `, ` - `, ` -- `) between Chinese characters |
+| glossary | warn | With `--glossary FILE`: a string whose English has a listed word but whose Chinese has none of the project's terms, or has a word to avoid. One rule per line: `agent = 代理, 代理程式 ! 代理人, 智能體` (any expected term is enough; full-width ＝ ！ ， 、 work; a line starting with `#`, or ` # ` and what follows, is a comment). English matching ignores case and extra spaces and takes plurals in -s/-es/-ies; `{agent}`-style placeholders, file names (`agent-player.db`) and hyphenated words (`multi-agent`) don't count. The Chinese side is a plain substring test, so 代理人 also contains 代理: list it after `!` to catch it. Only the main target is checked, not `--also` files |
 | consistency | warn | The same short English label (up to three words, e.g. `Save`, `Main agent`) translated two or more ways, within the file and across the files given with `--also SOURCE TARGET` |
 | tone | warn | The file mixes 您 and 你 |
 | missing / extra | warn | Keys in only one of the two files. A missing plural `one`/`few` key is ignored when `other` exists, because Chinese uses only `other` |
