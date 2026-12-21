@@ -79,6 +79,7 @@ ICU_BRANCH = re.compile(r"\s*(?:offset:\s*\d+\s*)?([=\w-]+)\s*\{")
 PLURAL_KEY = re.compile(r"(?<=[._])(zero|one|two|few|many)$")
 CJK = r"[\u3400-\u9fff]"
 PUNCT_RE = re.compile(CJK + r"\s*([,;:!?])\s*(?=" + CJK + ")")
+DASH_RE = re.compile(CJK + r"\s+([\u2013\u2014]|--?)\s+(?=" + CJK + ")")   # English spaced dash between Chinese
 LOCALE_RE = re.compile(r"^[a-z]{2,3}([-_][A-Za-z0-9]+)*$")
 
 def _skip_braces(s, i):
@@ -365,6 +366,10 @@ def check(src, tgt, tgt_lines, tgt_name):
             add(W, "untranslated", key, "identical to source: %r" % val[:60])
         for m in PUNCT_RE.finditer(val):
             add(W, "punct", key, "ASCII '%s' between Chinese characters; use full-width ，；：！？" % m.group(1))
+        m = DASH_RE.search(val)
+        if m:
+            add(W, "punct", key, "spaced '%s' between Chinese characters: use —— for a dash, ～ or 至 for a range, "
+                "or ，" % m.group(1))
         (nin if "您" in val else you if "你" in val else []).append(key)
 
     for key in src:
@@ -382,6 +387,39 @@ def check(src, tgt, tgt_lines, tgt_name):
             % (len(nin), len(you), word, ", ".join(minority[:5]) + (" …" if len(minority) > 5 else "")))
     return issues
 
+TRAIL = r"[\s.\u2026:!?\u3002\uff1a\uff01\uff1f\uff0e]+$"   # . … : ! ? 。 ： ！ ？ ．
+
+def _norm_src(s):
+    """Short UI label used for the consistency check: lower case, no trailing punctuation."""
+    t = re.sub(TRAIL, "", s.strip()).lower()
+    return t if t and len(t.split()) <= 3 and not placeholders(t)[0] and re.search(r"[a-z]{2}", t) else None
+
+def consistency(pairs):
+    """pairs: [(name, src, tgt, lines, ctx)], pairs[0] is the main target; ctx(key) -> context or None.
+    Reports a short English label translated two or more ways, only when the main target is involved."""
+    seen = {}
+    for i, (name, src, tgt, lines, ctx) in enumerate(pairs):
+        for key, (val, line) in tgt.items():
+            if key in src and val.strip() and val != src[key][0]:
+                n = _norm_src(src[key][0])
+                if n:
+                    way = re.sub(TRAIL, "", val.strip())
+                    locs = seen.setdefault((n, ctx(key)), {}).setdefault(way, [])
+                    if (i, key) not in [(j, k) for j, k, _ in locs]:
+                        locs.append((i, key, line or find_line(lines, key, val)))
+    issues = []
+    for (n, _), ways in sorted(seen.items()):
+        if len(ways) < 2 or not any(j == 0 for locs in ways.values() for j, _, _ in locs):
+            continue
+        order = sorted(ways.items(), key=lambda kv: -len(kv[1]))
+        # point at an entry of the main file, preferring one that uses a less common wording
+        j, key, line = next(l for _, locs in reversed(order) for l in locs if l[0] == 0)
+        msg = "「%s」 translated %d ways: " % (n, len(ways)) + "; ".join(
+            "「%s」 (%s)" % (w, ", ".join("%s:%s" % (pairs[jj][0], k) if jj else k for jj, k, _ in locs[:3])
+                           + (" …" if len(locs) > 3 else "")) for w, locs in order)
+        issues.append({"level": W, "category": "consistency", "key": key, "line": line, "message": msg})
+    return issues
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check zh-TW (Traditional Chinese, Taiwan) translation files.")
     ap.add_argument("files", nargs="+", help="SOURCE TARGET, or a single .po / .xcstrings file")
@@ -392,6 +430,10 @@ def main(argv=None):
                     help="one JSON/YAML file whose keys are the English source text (gettext-style natural keys)")
     ap.add_argument("--context-sep", default=None,
                     help="with --keys-as-source: a key ending in SEP+word is a context suffix, e.g. '|' for 'Open|menu'")
+    ap.add_argument("--also", nargs=2, action="append", default=[], metavar=("SOURCE", "TARGET"),
+                    help="another SOURCE TARGET pair of the same format, used only for the cross-file "
+                         "consistency check (same short English label translated two ways); repeatable")
+    ap.add_argument("--no-consistency", action="store_true", help="skip the consistency check")
     a = ap.parse_args(argv)
     if len(a.files) > 2:
         ap.error("give at most two files")
@@ -423,6 +465,30 @@ def main(argv=None):
     else:
         ap.error("%s format needs SOURCE and TARGET files" % fmt)
     issues = check(src, tgt, tgt_text.splitlines(), os.path.basename(tgt_path))
+    ctx = lambda k: None
+    if fmt == "po":
+        ctx = lambda k: k.split(" | ", 1)[0] if " | " in k else None
+    elif a.keys_as_source and a.context_sep:
+        ctx = lambda k: k.rsplit(a.context_sep, 1)[1] if src[k][0] != k else None
+    pairs = [(os.path.basename(tgt_path), src, tgt, tgt_text.splitlines(), ctx)]
+    if a.also and (fmt not in LOADERS or a.keys_as_source):
+        ap.error("--also works with two-file formats (json, yaml, strings, android xml), not %s"
+                 % ("--keys-as-source" if a.keys_as_source else fmt))
+    for s2, t2 in a.also:
+        for f in (s2, t2):
+            if not os.path.isfile(f):
+                ap.error("no such file: %s" % f)
+            if EXT.get(os.path.splitext(f)[1].lower()) not in (fmt, None):
+                ap.error("--also %s is not %s like the main files" % (f, fmt))
+        t2_text = read_text(t2)
+        try:
+            rel = os.path.relpath(t2)
+            pairs.append((rel if not rel.startswith('..') else os.path.join(os.path.basename(os.path.dirname(os.path.abspath(t2))), os.path.basename(t2)), LOADERS[fmt](read_text(s2)), LOADERS[fmt](t2_text),
+                          t2_text.splitlines(), lambda k: None))
+        except Exception as x:
+            ap.error("cannot read --also %s %s as %s: %s" % (s2, t2, fmt, x))
+    if not a.no_consistency:
+        issues += consistency(pairs)
     counts = {}
     for i in issues:
         counts[i["category"]] = counts.get(i["category"], 0) + 1

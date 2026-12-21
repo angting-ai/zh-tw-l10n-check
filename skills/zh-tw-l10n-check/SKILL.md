@@ -33,6 +33,9 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
    python3 "$CHECK" res/values/strings.xml res/values-zh-rTW/strings.xml
    python3 "$CHECK" po/zh_TW.po                       # msgid vs msgstr
    python3 "$CHECK" Localizable.xcstrings --xcstrings-lang zh-Hant
+   # one file per screen (locales/en/*.json): check one, compare its terms with the others
+   python3 "$CHECK" locales/en/chat.json locales/zh-Hant/chat.json \
+     --also locales/en/settings.json locales/zh-Hant/settings.json
    python3 "$CHECK" zh-TW.json --keys-as-source --context-sep "|"   # keys are the English source text (i18next natural keys, gettext-style JSON)
    ```
    The format comes from the file extension; override it with `--format json|yaml|strings|xcstrings|po|android`.
@@ -42,7 +45,12 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 4. **Read each WARN in context and decide.** Terms like 用戶, 保存, 數據, 設置, 登錄 and 運行 are
    sometimes correct in Taiwan (保存期限, 設置路標, 行星運行, 商標登錄, 統計數據, 餐廳菜單). Untranslated warnings may be product
    names. Missing keys usually fall back to the source language, so check whether the project wants them
-   all translated. Don't "fix" a warning you can't justify.
+   all translated. A `consistency` warning is right to differ when the English word has two roles:
+   a button and a status (Open → 開啟 / 開啟中), or different nouns (Next → 下一步 / 下一則). Matching ignores
+   case and trailing punctuation; `.po` msgctxt and `--context-sep` contexts are kept apart. Files given
+   with `--also` are only used for this comparison (run the script on each of them for the other checks),
+   and only groups that include the main file are reported; turn it off with `--no-consistency`.
+   Don't "fix" a warning you can't justify.
 5. Fix only lines you touched or were asked about. Don't reformat the whole file or change keys.
 6. Run the script again and include the summary line in the PR description.
 
@@ -54,7 +62,8 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 | simplified | error | ~630 common Simplified-only characters (none of them exist in Big5/CP950) |
 | term | error/warn | Mainland wording in Traditional script, with the Taiwan alternative |
 | untranslated | warn | Same as the source and contains two or more English words |
-| punct | warn | ASCII `, ; : ! ?` between Chinese characters |
+| punct | warn | ASCII `, ; : ! ?` between Chinese characters; a spaced dash (` — `, ` – `, ` - `, ` -- `) between Chinese characters |
+| consistency | warn | The same short English label (up to three words, e.g. `Save`, `Main agent`) translated two or more ways, within the file and across the files given with `--also SOURCE TARGET` |
 | tone | warn | The file mixes 您 and 你 |
 | missing / extra | warn | Keys in only one of the two files. A missing plural `one`/`few` key is ignored when `other` exists, because Chinese uses only `other` |
 

@@ -1,0 +1,7 @@
+msgctxt "menu"
+msgid "Open"
+msgstr "開啟"
+
+msgctxt "status"
+msgid "Open"
+msgstr "未解決"

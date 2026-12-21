@@ -7,7 +7,8 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **placeholder mismatches**: `{name}`, `{{name}}`, `%{name}`, `%s %d %@ %1$s`, `%(name)s`, `$NAME$`, ICU arguments and HTML tags
 - **Simplified Chinese characters** in a Traditional file
 - **Mainland-China wording** in Traditional script, with the Taiwan alternative (視頻→影片, 默認→預設, 軟件→軟體, 服務器→伺服器 …)
-- **untranslated** strings, ASCII punctuation in Chinese sentences, mixed 您／你
+- **untranslated** strings, ASCII punctuation and spaced dashes (` — ` ` – ` ` - `) in Chinese sentences, mixed 您／你
+- **consistency**: the same short English label translated two ways, in one file or across several (`--also SOURCE TARGET`, repeatable); useful when a big file is split between translators. Same word, two roles (a button and a status) can be fine; `--no-consistency` turns it off
 - **missing / extra keys**. A missing plural `one` key is ignored when `other` exists, because Chinese uses only `other`.
 
 Supported formats: JSON (nested, i18next, Chrome `messages.json`, Flutter `.arb`), YAML (Rails style),

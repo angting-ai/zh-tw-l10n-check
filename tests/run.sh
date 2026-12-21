@@ -9,7 +9,9 @@ fail=0
 {
   for args in "en.json zh_TW.json" "en.yml zh-TW.yml" "en.strings zh-Hant.strings" \
               "en.xml zh-rTW.xml" "zh_TW.po" "Localizable.xcstrings" \
-              "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |"; do
+              "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |" \
+              "cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json" \
+              "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po"; do
     echo "\$ check.py $args"
     python3 "$CHECK" $args
     echo "exit=$?"
@@ -28,6 +30,11 @@ fi
 # --json must be valid JSON.
 python3 "$CHECK" --json en.json zh_TW.json | python3 -c 'import json,sys; json.load(sys.stdin)' \
   || { echo "FAIL: --json output is not valid JSON"; fail=1; }
+python3 "$CHECK" --json cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json | python3 -c 'import json,sys; json.load(sys.stdin)' \
+  || { echo "FAIL: --json with --also is not valid JSON"; fail=1; }
+# A format mismatch in --also must be a clean usage error (exit 2), not a traceback.
+python3 "$CHECK" cons_en.json cons_zh_TW.json --also en.yml zh-TW.yml >/dev/null 2>&1; [ $? = 2 ] \
+  || { echo "FAIL: --also format mismatch"; fail=1; }
 # No character in the Simplified list may exist in Big5 / CP950 (Taiwan Traditional).
 python3 - "$CHECK" <<'PY' || fail=1
 import importlib.util, sys
