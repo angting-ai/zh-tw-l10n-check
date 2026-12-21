@@ -67,6 +67,17 @@ Also run on OpenTodo's zh-TW catalog (8,366 strings, English text as keys, with 
 
 Whether a fix can go in as a pull request depends on the project: several of these use Crowdin or Weblate, so check how the project takes translations before opening one.
 
+### How much of a full review does it catch?
+
+We took 146 strings from seven translation files in our own zh-TW pull requests (FadCam, Girru, RemoveMacAI, Sure) that our review step changed after the first draft. That review step is an AI reviewer reading every string against the English, not a native speaker. For each string we asked: does the checker flag the problem the reviewer later fixed?
+
+- Before the December 22, 2026 update: **21 of 146** (14%), mostly spaced dashes.
+- After it: **30 of 146** (21%). The 9 new catches come from two new warn-level terms (拷貝, 主頁), ASCII `"…"` around Chinese text, and `&` between Chinese words.
+
+The new rules were picked from these same 146 fixes, so 21% is an upper bound, not a forecast for new files. Two other new terms, 接入 and 提取, come from converted upstream zh-TW files (接入方式, 提取媒體資訊), not from these fixes. 提取要求 is not flagged, because Microsoft's Taiwan terminology uses it for "pull request". On 6,368 Traditional strings in 87 of our own already-reviewed files, the new rules added **0** warnings.
+
+Most review fixes are about meaning, context and using one wording per term, for example the app's Home tab vs. the phone's home screen. A word list can't see those. Run the checker first, then have someone read every string.
+
 ## Limitations
 
 - It is a first pass, **not a native speaker**. It can't judge meaning, tone or context. Warnings

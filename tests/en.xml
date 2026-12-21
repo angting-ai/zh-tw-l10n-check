@@ -8,4 +8,7 @@
         <item quantity="other">%d photos</item>
     </plurals>
     <string name="bold"><b>Important:</b> back up first</string>
+    <string name="copy_file">Make a copy</string>
+    <string name="hide_hint">Turn off \"Show in settings\" to hide it</string>
+    <string name="loc_privacy">Location &amp; privacy</string>
 </resources>

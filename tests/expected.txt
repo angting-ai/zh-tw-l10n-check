@@ -33,10 +33,13 @@ Summary: 2 error(s), 1 warning(s)  [term 2, simplified 1]
 exit=1
 
 $ check.py en.xml zh-rTW.xml
-zh-tw-l10n-check: zh-rTW.xml (android, 5 source keys, 4 translated)
+zh-tw-l10n-check: zh-rTW.xml (android, 8 source keys, 7 translated)
   ERROR term         zh-rTW.xml:5  clear_cache — 「緩存」→ Taiwan usually: 快取
   ERROR placeholder  zh-rTW.xml:9  bold — missing </b> <b>
-Summary: 2 error(s), 0 warning(s)  [term 1, placeholder 1]
+  WARN  term         zh-rTW.xml:10  copy_file — 「拷貝」→ Taiwan usually: 複製／副本
+  WARN  punct        zh-rTW.xml:11  hide_hint — ASCII "…" around Chinese text; Taiwan usually uses 「…」
+  WARN  punct        zh-rTW.xml:12  loc_privacy — '&' between Chinese words; use 與 or 和
+Summary: 2 error(s), 3 warning(s)  [term 2, placeholder 1, punct 2]
 exit=1
 
 $ check.py zh_TW.po
@@ -55,7 +58,7 @@ Summary: 1 error(s), 1 warning(s)  [placeholder 1, missing 1]
 exit=1
 
 $ check.py clean_en.json clean_zh_TW.json
-zh-tw-l10n-check: clean_zh_TW.json (json, 18 source keys, 18 translated)
+zh-tw-l10n-check: clean_zh_TW.json (json, 20 source keys, 20 translated)
 Summary: 0 error(s), 0 warning(s)
 exit=0
 

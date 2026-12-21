@@ -64,7 +64,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 | simplified | error | ~630 common Simplified-only characters (none of them exist in Big5/CP950) |
 | term | error/warn | Mainland wording in Traditional script, with the Taiwan alternative |
 | untranslated | warn | Same as the source and contains two or more English words |
-| punct | warn | ASCII `, ; : ! ?` between Chinese characters; a spaced dash (` — `, ` – `, ` - `, ` -- `) between Chinese characters |
+| punct | warn | ASCII `, ; : ! ?` between Chinese characters; a spaced dash (` — `, ` – `, ` - `, ` -- `) between Chinese characters; ASCII `"…"` around Chinese text (use 「…」); `&` between Chinese words (use 與 or 和) |
 | glossary | warn | With `--glossary FILE`: a string whose English has a listed word but whose Chinese has none of the project's terms, or has a word to avoid. One rule per line: `agent = 代理, 代理程式 ! 代理人, 智能體` (any expected term is enough; full-width ＝ ！ ， 、 work; a line starting with `#`, or ` # ` and what follows, is a comment). English matching ignores case and extra spaces and takes plurals in -s/-es/-ies; `{agent}`-style placeholders, file names (`agent-player.db`) and hyphenated words (`multi-agent`) don't count. The Chinese side is a plain substring test, so 代理人 also contains 代理: list it after `!` to catch it. Only the main target is checked, not `--also` files |
 | consistency | warn | The same short English label (up to three words, e.g. `Save`, `Main agent`) translated two or more ways, within the file and across the files given with `--also SOURCE TARGET` |
 | tone | warn | The file mixes 您 and 你 |

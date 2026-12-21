@@ -7,4 +7,7 @@
         <item quantity="other">%d 張相片</item>
     </plurals>
     <string name="bold">重要：請先備份</string>
+    <string name="copy_file">建立拷貝</string>
+    <string name="hide_hint">關閉 \"在設定中顯示\" 即可隱藏</string>
+    <string name="loc_privacy">位置 &amp; 隱私</string>
 </resources>

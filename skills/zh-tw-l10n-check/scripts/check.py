@@ -52,6 +52,9 @@ TERMS = {
     "登錄": ("登入", W), "窗口": ("視窗", W), "刷新": ("重新整理", W), "點擊": ("點選／按一下", W),
     "保存": ("儲存", W), "重置": ("重設", W), "獲取": ("取得", W), "運行": ("執行", W),
     "數據": ("資料", W),
+    # 拷貝, 主頁: from review fixes the checker missed in our own PRs; 接入, 提取: common in converted upstream zh-TW files
+    "拷貝": ("複製／副本", W), "主頁": ("首頁", W),
+    "接入": ("連接／串接", W), "提取": ("擷取／取得", W),
 }
 # Taiwan phrases that merely contain a flagged term; masked before matching.
 SAFE = ["數據機", "文件名稱", "內存在", "在線上", "在線性", "字段落", "兼容並蓄", "推導出",
@@ -60,7 +63,7 @@ SAFE = ["數據機", "文件名稱", "內存在", "在線上", "在線性", "字
         # word-boundary overlaps (電視+頻道, 中文+檔案, 店內+存放, 螢光+標記, 增加+載入 …)
         "電視頻", "音頻道", "音頻率", "文檔案", "文檔名", "沉默認", "庫存儲", "存儲值",
         "內存放", "內存款", "內存入", "內存貨", "內存取", "內存有", "光標記", "光標示",
-        "加載入", "加載具", "服務器材", "用戶端", "租用戶",
+        "加載入", "加載具", "提取要求", "主頁籤", "店主頁", "版主頁", "直接入", "連接入", "銜接入", "迎接入", "前提取", "服務器材", "用戶端", "租用戶",
         # non-computer networks, normal in Taiwan
         "人際網絡", "人脈網絡", "社會網絡", "關係網絡", "交通網絡", "銷售網絡", "服務網絡"]
 TERM_RE = re.compile("|".join(sorted(map(re.escape, TERMS), key=len, reverse=True)))
@@ -80,6 +83,8 @@ PLURAL_KEY = re.compile(r"(?<=[._])(zero|one|two|few|many)$")
 CJK = r"[\u3400-\u9fff]"
 PUNCT_RE = re.compile(CJK + r"\s*([,;:!?])\s*(?=" + CJK + ")")
 DASH_RE = re.compile(CJK + r"\s+([\u2013\u2014]|--?)\s+(?=" + CJK + ")")   # English spaced dash between Chinese
+QUOTE_RE = re.compile(r'"(?=\S)[^"\n]*' + CJK + r'[^"\n]*(?<=\S)"')             # "中文" -> 「中文」
+AMP_RE = re.compile(r"(?<=[\u3400-\u9fff]) ?& ?(?=" + CJK + ")")                   # 位置 & 隱私 -> 位置與隱私
 LOCALE_RE = re.compile(r"^[a-z]{2,3}([-_][A-Za-z0-9]+)*$")
 
 def _skip_braces(s, i):
@@ -370,6 +375,10 @@ def check(src, tgt, tgt_lines, tgt_name):
         if m:
             add(W, "punct", key, "spaced '%s' between Chinese characters: use —— for a dash, ～ or 至 for a range, "
                 "or ，" % m.group(1))
+        if QUOTE_RE.search(trest) and not re.search(r'\{"|\["|": "', trest):
+            add(W, "punct", key, "ASCII \"…\" around Chinese text; Taiwan usually uses 「…」")
+        if AMP_RE.search(trest):
+            add(W, "punct", key, "'&' between Chinese words; use 與 or 和")
         (nin if "您" in val else you if "你" in val else []).append(key)
 
     for key in src:
