@@ -317,9 +317,205 @@ def load_xcstrings(text, lang):
             tgt.update({k: (v, None) for k, v in units(locs[lang], key)})
     return src, tgt
 
+def load_js(text):
+    """JS/TS locale modules: `export default {...}` (also wrapped as `defineX({...})`, `(<T>{...})`),
+    `const x = {...}; export default x`, `export const x = {...}`, `module.exports = {...}`.
+    Reads nested object literals and arrays of strings/objects; values are '…' "…" `…` strings
+    (template `${…}` kept as written, 'a' + 'b' joined). Functions and other values are skipped."""
+    import bisect
+    n = len(text)
+    nl = [k for k, c in enumerate(text) if c == "\n"]
+    line_at = lambda pos: bisect.bisect_right(nl, pos - 1) + 1 if nl else 1
+    ESC = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", "b": "\b", "f": "\f", "v": "\v"}
+    st = {"i": 0}
+    def ws():
+        i = st["i"]
+        while i < n:
+            if text[i].isspace():
+                i += 1
+            elif text.startswith("//", i):
+                j = text.find("\n", i); i = n if j < 0 else j
+            elif text.startswith("/*", i):
+                j = text.find("*/", i + 2); i = n if j < 0 else j + 2
+            else:
+                break
+        st["i"] = i
+    def string():
+        i = st["i"]; q, i0, buf = text[i], i, []
+        i += 1
+        while i < n and text[i] != q:
+            c = text[i]
+            if c == "\\" and i + 1 < n:
+                d = text[i + 1]
+                if d == "u" and text.startswith("{", i + 2):
+                    j = text.find("}", i + 3)
+                    try: buf.append(chr(int(text[i + 3:j], 16))); i = j + 1; continue
+                    except ValueError: pass
+                if d == "u" and re.match(r"[0-9a-fA-F]{4}", text[i + 2:i + 6]):
+                    buf.append(chr(int(text[i + 2:i + 6], 16))); i += 6; continue
+                if d == "x" and re.match(r"[0-9a-fA-F]{2}", text[i + 2:i + 4]):
+                    buf.append(chr(int(text[i + 2:i + 4], 16))); i += 4; continue
+                if d == "\r":
+                    i += 3 if text.startswith("\n", i + 2) else 2; continue
+                if d == "\n":
+                    i += 2; continue
+                buf.append(ESC.get(d, d)); i += 2
+            elif q == "`" and text.startswith("${", i):
+                depth, j = 0, i
+                while j < n:                     # copy ${…} as written, nesting-aware
+                    if text[j] == "{": depth += 1
+                    elif text[j] == "}":
+                        depth -= 1
+                        if depth == 0: break
+                    elif text[j] == "`" and depth:
+                        k = text.find("`", j + 1); j = n if k < 0 else k
+                    j += 1
+                buf.append(text[i:j + 1]); i = j + 1
+            else:
+                buf.append(c); i += 1
+        st["i"] = i + 1
+        return "".join(buf), i0
+    def skip_value():
+        depth = 0
+        while st["i"] < n:
+            ws()
+            i = st["i"]
+            if i >= n: return
+            c = text[i]
+            if c in "'\"`":
+                string(); continue
+            if c in "{[(":
+                depth += 1
+            elif c in "}])":
+                if depth == 0: return
+                depth -= 1
+            elif c == "," and depth == 0:
+                return
+            st["i"] = i + 1
+    def value(full, out):
+        ws(); i = st["i"]
+        if i >= n: return
+        c = text[i]
+        if c == "{":
+            obj(full, out)
+        elif c == "[":
+            arr(full, out)
+        elif c in "'\"`":
+            val, p0 = string(); ws()
+            while st["i"] < n and text[st["i"]] == "+":
+                st["i"] += 1; ws()
+                if st["i"] < n and text[st["i"]] in "'\"`":
+                    v2, _ = string(); val += v2; ws()
+                else:
+                    skip_value(); return
+            m = re.compile(r"\s*(?:as\s+const\b|as\s+string\b)").match(text, st["i"])
+            if m: st["i"] = m.end()
+            out[full] = (val, line_at(p0))
+        else:
+            skip_value()
+    def arr(prefix, out):
+        st["i"] += 1; k = 0
+        while True:
+            ws()
+            if st["i"] >= n or text[st["i"]] == "]":
+                st["i"] += 1; return
+            before = st["i"]
+            value("%s[%d]" % (prefix, k), out); k += 1
+            ws()
+            if st["i"] < n and text[st["i"]] == ",": st["i"] += 1
+            elif st["i"] == before: st["i"] += 1
+    keyre = re.compile(r"[\w$]+(?:\.\d+)?")
+    def obj(prefix, out):
+        st["i"] += 1
+        while True:
+            ws(); i = st["i"]
+            if i >= n or text[i] == "}":
+                st["i"] = i + 1; return
+            key = None
+            if text.startswith("...", i):
+                st["i"] = i + 3; skip_value()
+            else:
+                if text[i] in "'\"`":
+                    key, _ = string()
+                elif text[i] == "[":
+                    st["i"] = i + 1; ws()
+                    if st["i"] < n and text[st["i"]] in "'\"`":
+                        key, _ = string(); ws()
+                        if st["i"] < n and text[st["i"]] == "]":
+                            st["i"] += 1
+                            if "${" in key:      # template key: computed, skip its value
+                                key = None; skip_value()
+                            closed = True
+                        else: key = None; closed = False
+                    else: closed = False
+                    if key is None and not closed:                # computed key: skip [ … ] and its value
+                        depth = 1
+                        while st["i"] < n and depth:
+                            ws(); c = text[st["i"]] if st["i"] < n else ""
+                            if c and c in "'\"`": string(); continue
+                            if not c: break
+                            depth += c == "["; depth -= c == "]"; st["i"] += 1
+                        skip_value()
+                else:
+                    m = keyre.match(text, i)
+                    if not m:
+                        st["i"] = i + 1; continue
+                    key = m.group(0); st["i"] = m.end()
+                if key is not None:
+                    ws()
+                    if st["i"] < n and text[st["i"]] == ":":
+                        st["i"] += 1
+                        value("%s.%s" % (prefix, key) if prefix else key, out)
+                    else:
+                        skip_value()             # shorthand or method
+            ws()
+            if st["i"] < n and text[st["i"]] == ",": st["i"] += 1
+            elif st["i"] == i: st["i"] += 1
+    # Find the entry object on a copy with comments and string contents blanked out.
+    mask, j = list(text), 0
+    while j < n:
+        if text.startswith("//", j) or text.startswith("/*", j):
+            st["i"] = j; ws(); a, k = j, st["i"]; end = k
+        elif text[j] in "'\"`":
+            st["i"] = j; string(); end = min(st["i"], n); a, k = j + 1, end - 1
+        else:
+            j += 1; continue
+        for x in range(a, k):
+            if mask[x] != "\n": mask[x] = " "
+        j = max(end, j + 1)
+    mask = "".join(mask)
+    def parse_at(brace):
+        out = {}; st["i"] = brace; obj("", out)
+        heads = {k.split(".")[0] for k in out}
+        if len(heads) == 1 and LOCALE_RE.match(next(iter(heads))) and all("." in k for k in out):
+            out = {k.split(".", 1)[1]: v for k, v in out.items()}   # { 'zh-TW': { … } }
+        return out
+    m = re.search(r"\bexport\s+default\s*(?:<[^>]*>\s*)?(?:[\w$.]+\s*(?:<[^>]*>)?\s*)?\(?\s*(?:<[^>]*>\s*)?\{"
+                  r"|\bmodule\.exports\s*=\s*\{", mask)
+    if m:
+        return parse_at(m.end() - 1)
+    m = re.search(r"\bexport\s+default\s+([\w$]+)|\bexport\s*\{\s*([\w$]+)\s+as\s+default\s*\}", mask)
+    if m:
+        name = m.group(1) or m.group(2)
+        d = re.search(r"\b(?:const|let|var)\s+%s\b\s*(?::[^=]*?)?=\s*(?:<[^>]*>\s*)?\{" % re.escape(name), mask)
+        if d:
+            return parse_at(d.end() - 1)
+    m = re.search(r"\bexports\.default\s*=\s*\{", mask)
+    if m:
+        return parse_at(m.end() - 1)
+    best = {}
+    for exported in (True, False):           # prefer `export const x = {…}`; else the largest object
+        for d in re.finditer(r"\b%s(?:const|let|var)\s+[\w$]+\s*(?::[^=]*?)?=\s*(?:<[^>]*>\s*)?\{"
+                             % (r"export\s+" if exported else ""), mask):
+            got = parse_at(d.end() - 1)
+            if len(got) > len(best): best = got
+        if best: return best
+    return best
+
 EXT = {".json": "json", ".arb": "json", ".yml": "yaml", ".yaml": "yaml", ".strings": "strings",
-       ".xcstrings": "xcstrings", ".po": "po", ".pot": "po", ".xml": "android"}
-LOADERS = {"json": load_json, "yaml": load_yaml, "strings": load_strings, "android": load_android}
+       ".xcstrings": "xcstrings", ".po": "po", ".pot": "po", ".xml": "android",
+       ".ts": "js", ".js": "js", ".mjs": "js", ".cjs": "js"}
+LOADERS = {"json": load_json, "yaml": load_yaml, "strings": load_strings, "android": load_android, "js": load_js}
 
 def find_line(lines, key, value):
     """Best-effort line lookup for formats whose parser has no positions."""
@@ -525,6 +721,11 @@ def main(argv=None):
         src = {k: (strip_ctx(k), None) for k in tgt}
     elif len(a.files) == 2:
         src, tgt = LOADERS[fmt](read_text(a.files[0])), LOADERS[fmt](tgt_text)
+        if fmt == "js":
+            for f, d in ((a.files[0], src), (tgt_path, tgt)):
+                if not d:
+                    ap.error("no strings found in %s (supported: export default {…} or defineX({…}), "
+                             "const x = {…} with export default x, export const x = {…}, module.exports = {…})" % f)
     else:
         ap.error("%s format needs SOURCE and TARGET files" % fmt)
     issues = check(src, tgt, tgt_text.splitlines(), os.path.basename(tgt_path))
@@ -535,7 +736,7 @@ def main(argv=None):
         ctx = lambda k: k.rsplit(a.context_sep, 1)[1] if src[k][0] != k else None
     pairs = [(os.path.basename(tgt_path), src, tgt, tgt_text.splitlines(), ctx)]
     if a.also and (fmt not in LOADERS or a.keys_as_source):
-        ap.error("--also works with two-file formats (json, yaml, strings, android xml), not %s"
+        ap.error("--also works with two-file formats (json, yaml, strings, android xml, js/ts), not %s"
                  % ("--keys-as-source" if a.keys_as_source else fmt))
     for s2, t2 in a.also:
         for f in (s2, t2):

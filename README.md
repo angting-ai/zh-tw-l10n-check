@@ -13,7 +13,17 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **missing / extra keys**. A missing plural `one` key is ignored when `other` exists, because Chinese uses only `other`.
 
 Supported formats: JSON (nested, i18next, Chrome `messages.json`, Flutter `.arb`), YAML (Rails style),
-Apple `.strings` and `.xcstrings`, gettext `.po`, and Android `strings.xml`.
+Apple `.strings` and `.xcstrings`, gettext `.po`, Android `strings.xml`, and JS/TS locale modules
+(`.ts`, `.js`, `.mjs`, `.cjs`).
+
+JS/TS: the script reads the object after `export default` (also `export default defineX({…})`,
+`export default ({…})`, `<T>{…}`), `const x = {…}` with `export default x`, `export const x = {…}`,
+`module.exports = {…}` or `exports.default = {…}`; comments and strings are ignored when looking for it.
+It reads nested objects, arrays (as `key[0]`), `'…'` `"…"` and template strings (`${…}` kept as written),
+`\uXXXX` / `\xXX` escapes and `'a' + 'b'`. It skips functions, spreads, computed keys other than string literals, other values,
+and regex literals may confuse it. If it finds no strings in a file it stops with an error instead of
+reporting a pass. With react-intl `defineMessages`, each message `id` is the same in both files and shows as an "untranslated" warning; ignore those. One extra wrapper level such as `createI18n({ messages: { … } })` shows up as a key
+prefix (`messages.zh-TW.…`), so check such files against an English file with the same shape.
 
 ## Install
 

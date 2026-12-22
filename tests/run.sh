@@ -12,7 +12,7 @@ fail=0
               "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |" \
               "cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json" \
               "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po" \
-              "gl_en.json gl_zh_TW.json --glossary glossary.txt"; do
+              "gl_en.json gl_zh_TW.json --glossary glossary.txt" "en.ts zh-TW.ts" "en_wrap.ts zh-TW_wrap.ts"; do
     echo "\$ check.py $args"
     python3 "$CHECK" $args
     echo "exit=$?"
@@ -28,6 +28,9 @@ if python3 -c 'import yaml' 2>/dev/null; then
   diff <(python3 "$CHECK" en.yml zh-TW.yml) <(ZHTW_NO_PYYAML=1 python3 "$CHECK" en.yml zh-TW.yml) >/dev/null \
     || { echo "FAIL: YAML fallback differs from PyYAML"; fail=1; }
 fi
+# A JS/TS file with no readable object must be a usage error (exit 2), not a silent pass.
+printf 'export default foo(bar);\n' > "$out.js"; python3 "$CHECK" "$out.js" zh-TW.ts >/dev/null 2>&1; [ $? = 2 ] \
+  || { echo "FAIL: empty JS/TS file passed silently"; fail=1; }; rm -f "$out.js"
 # --json must be valid JSON.
 python3 "$CHECK" --json en.json zh_TW.json | python3 -c 'import json,sys; json.load(sys.stdin)' \
   || { echo "FAIL: --json output is not valid JSON"; fail=1; }

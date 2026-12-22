@@ -99,3 +99,18 @@ zh-tw-l10n-check: gl_zh_TW.json (json, 9 source keys, 9 translated)
 Summary: 0 error(s), 5 warning(s)  [glossary 5]
 exit=0
 
+$ check.py en.ts zh-TW.ts
+zh-tw-l10n-check: zh-TW.ts (js, 5 source keys, 5 translated)
+  WARN  term         zh-TW.ts:5  common.save — 「保存」→ Taiwan usually: 儲存
+  ERROR term         zh-TW.ts:7  common.tip — 「加載」→ Taiwan usually: 載入
+  ERROR term         zh-TW.ts:8  common.long — 「默認」→ Taiwan usually: 預設
+  ERROR simplified   zh-TW.ts:11  network.error — Simplified characters: 络 错 误 请 试
+Summary: 3 error(s), 1 warning(s)  [term 3, simplified 1]
+exit=1
+
+$ check.py en_wrap.ts zh-TW_wrap.ts
+zh-tw-l10n-check: zh-TW_wrap.ts (js, 4 source keys, 4 translated)
+  ERROR simplified   zh-TW_wrap.ts:8  esc — Simplified characters: 设
+Summary: 1 error(s), 0 warning(s)  [simplified 1]
+exit=1
+
