@@ -10,6 +10,9 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **untranslated** strings, ASCII punctuation and spaced dashes (` — ` ` – ` ` - `) in Chinese sentences, mixed 您／你
 - **glossary** (`--glossary FILE`): the project's word list, one `agent = 代理, 代理程式 ! 代理人` per line (expected terms ! words to avoid); warns when the English word is there but none of the terms is, or a word to avoid is used. See SKILL.md for the matching rules
 - **consistency**: the same short English label translated two ways, in one file or across several (`--also SOURCE TARGET`, repeatable); useful when a big file is split between translators. Same word, two roles (a button and a status) can be fine; `--no-consistency` turns it off
+- **majority wording** (`--majority REFERENCE`, repeatable): when a project already has zh-TW files, counts which of two
+  normal Taiwan wordings it uses (金鑰／密鑰, 共享／共用, 供應商／提供者, 執行個體／實例, 排程／時間表, 輕觸／點選 …) and warns
+  when your new strings use the one the project rarely uses. See [Following the project's wording](#following-the-projects-wording-majority)
 - **missing / extra keys**. A missing plural `one` key is ignored when `other` exists, because Chinese uses only `other`.
 
 Supported formats: JSON (nested, i18next, Chrome `messages.json`, Flutter `.arb`), YAML (Rails style),
@@ -42,6 +45,68 @@ python3 skills/zh-tw-l10n-check/scripts/check.py web/src/locales/zh-TW.json --ke
 ```
 
 Add `--json` for machine-readable output. The exit code is 1 if there is any error.
+
+## Following the project's wording (`--majority`)
+
+Taiwan Chinese often has two correct words for one thing, and each project picks one. In Sure (commit e9cc4d2), the
+146 other zh-TW files besides `views/settings/hostings/zh-TW.yml` use 金鑰 181 times and 密鑰 4 times; a new string with 密鑰 is not wrong Chinese, but it is wrong for Sure.
+
+```bash
+# the project's existing zh-TW files: a file, several --majority, or a folder
+python3 check.py config/locales/en.yml config/locales/zh-TW.yml --majority config/locales
+python3 check.py locales/en/new.json locales/zh-Hant/new.json --majority locales/zh-Hant/
+```
+
+Excerpt (the full run also prints punctuation, untranslated and 146 missing-key warnings, and 7 majority warnings,
+of which 3 are shown):
+
+```
+$ check.py config/locales/views/settings/hostings/en.yml config/locales/views/settings/hostings/zh-TW.yml --majority config/locales
+  majority reference: 146 file(s), 7208 strings; skipped the target itself
+  WARN  majority     zh-TW.yml:6  settings.hostings.invite_code_settings.description — 「實例」; reference mostly uses 「執行個體」 (執行個體 12, 實例 0)
+  WARN  majority     zh-TW.yml:29  settings.hostings.show.clear_cache_warning — 「共用」; reference mostly uses 「共享」 (共享 18, 共用 1)
+  WARN  majority     zh-TW.yml:30  settings.hostings.show.clear_cache_warning_with... — 「提供者」; reference mostly uses 「供應商」 (供應商 216, 提供者 0)
+  ...
+Summary: 0 error(s), 175 warning(s)  [punct 3, untranslated 12, missing 146, extra 7, majority 7]
+```
+
+How it decides:
+- There is a built-in list of 29 groups (in `MAJORITY_GROUPS` in the script). Every word in a group is normal
+  Taiwan usage, or at least not flagged by the term check; pairs where one side is already a term rule (用戶, 設置, 登錄,
+  鏈接 …) are not in it.
+- It counts each word in every translated string of the reference files (any supported format; other files are read
+  as plain text). In a folder it reads only files whose path says zh-TW / zh_TW / zh-Hant / zh-rTW (plus `.xcstrings`,
+  read for `--xcstrings-lang`), unless the folder itself is named that way. A folder scan never counts the target file,
+  and skips a file it can't parse (with a note on stderr); a file you name with `--majority` is always counted, even if
+  it is the target, and must be readable and non-empty. A reference with no strings gives a warning on stderr.
+- It warns when the target uses a word whose group has another word used **at least 3 times and at least 3 times as
+  often**. Ties and small counts give no warning. A string that also uses the majority word (金鑰與密鑰) is left alone.
+- `--majority-groups FILE` adds your own groups, one per line: `App, 應用程式 ! App Store` (`,` `、` `/` or full-width;
+  after `!` come longer phrases not to count). A group of yours replaces any built-in group that shares a word with it.
+  With `--json` the counts are in `majority.groups`, and each majority issue has `used` and `majority` fields.
+
+Limits (this was written and tested by an AI agent, not a linguist):
+- It counts characters, not meaning. 實例 can mean "example", 消息 "news". Projects often write 密鑰 for "secret"
+  and 金鑰 for "key" (Sure's "API secret" labels): that is a deliberate difference the counter can't see.
+  Placeholders and tags are blanked out first. Where two words of a group start at the same place, the longer one
+  counts, but a word inside some other longer word still counts (地點選擇 holds 點選) unless that phrase is in the
+  group's `!` list. The built-in lists cover the cases we found (通行密鑰, 公共用, 地點選, 重點選, 焦點選, 地圖標 …),
+  not all of them. A word split by a tag or placeholder (`點<b>選</b>`) is not seen.
+- Some common pairs are left out because they usually mean different things: 資料夾／目錄, 帳戶／帳號, 刪除／移除,
+  搜尋／查詢, 檔案／文件, 位址／地址, 程式碼／代碼, 連線／連接, 應用程式／App. On our files they gave 88 warnings, nearly all wrong.
+- Folder scans treat zh-Hant-HK / zh-Hant-MO paths as zh-TW too, and miss Android's `values-b+zh+Hant+TW`: name
+  such files with `--majority` instead. Files given with `--also` are not checked for majority wording.
+- It follows the project, not a dictionary. If a project mostly writes 模板, it will flag 範本.
+- If you edit the project's file in place and give that same file as the reference, your new strings are counted
+  too. Use the version before your change (`git show HEAD:path > /tmp/old.yml`) or a folder.
+
+Measured in December 2026: on 6,755 strings in 40 of our own reviewed, shipped zh-TW files (Girru, FadCam, RemoveMacAI,
+Sure, and 7 smaller projects; each checked against its project's other zh-TW files, or itself), it gave **1** warning
+(a real leftover 點一下 in FadCam, which otherwise uses 輕觸). Before we tuned it on these same files it gave 9
+(7 wrong: 目錄 meaning "catalog", 根目錄, 用戶端密鑰), so treat 1 as a best case. On 66,567 strings in 173 upstream zh-TW
+files checked against themselves it gave 234 warnings; the ones we read were the projects' own mixed usage.
+On the review fixes in our own PRs (FadCam, Girru ×3, RemoveMacAI, Sure ×2; 151 strings when rebuilt from git history)
+it flags **7**, all fixed by the reviewer and none caught by the other rules: 5× 點選 → 輕觸, Sure's 共用 → 共享 and 時間表.
 
 ## Example output
 

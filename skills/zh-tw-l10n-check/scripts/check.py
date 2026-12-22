@@ -6,6 +6,7 @@ Usage:
   check.py Localizable.xcstrings [--xcstrings-lang zh-Hant]   (one file holds both)
   check.py zh_TW.po                                           (msgid vs msgstr)
   check.py zh-TW.json --keys-as-source [--context-sep "|"]    (keys are the English text)
+  check.py SOURCE TARGET --majority locales/zh-TW/            (follow the wording the project uses most)
 
 Python 3 standard library only. PyYAML is used for YAML if it is installed;
 otherwise a small built-in parser handles simple Rails-style nested YAML
@@ -68,6 +69,44 @@ SAFE = ["數據機", "文件名稱", "內存在", "在線上", "在線性", "字
         "人際網絡", "人脈網絡", "社會網絡", "關係網絡", "交通網絡", "銷售網絡", "服務網絡",
         # 保存 = keep / preserve (not the Save button), normal in Taiwan (12-22 lina review)
         "妥善保存", "長期保存", "永久保存", "保存期限", "保存期間", "保存良好"]
+# --majority: competing wordings that are all normal in Taiwan (or at least not flagged above).
+# A project should pick one; the reference files say which. Pairs where one side is already a
+# TERMS rule (用戶, 設置, 登錄, 鏈接, 默認, 服務器, 信息 …) are left out to avoid double warnings.
+# "!" phrases are masked before counting (a longer word that merely contains a member).
+# Tried on our reviewed files and left out, because the two words usually mean different things:
+# 資料夾/目錄 (catalog, 根目錄), 帳戶/帳號 (bank account vs login), 刪除/移除, 搜尋/查詢, 檔案/文件,
+# 位址/地址 (電子郵件地址), 程式碼/代碼 (股票代碼), 專案/項目, 連線/連接, 應用程式/App.
+MAJORITY_GROUPS = [
+    "金鑰, 密鑰, 秘鑰 ! 通行密鑰, 通行金鑰, 密碼金鑰, 用戶端密鑰",   # passkey; client secret is often 密鑰 next to 金鑰 = key
+    "共享, 共用 ! 公共用, 總共用, 一共用, 共用戶",
+    "供應商, 提供者, 提供商",
+    "執行個體, 實例 ! 事實例, 真實例, 確實例",
+    "排程, 時間表",
+    "訊息, 消息 ! 消息來源, 取消息",
+    "圖示, 圖標 ! 地圖標, 在圖標示, 地圖示",            # 地圖+標記, 在圖+標示, 地圖+示意
+    "範本, 模板",
+    "工作階段, 會話",
+    "權杖, 令牌",
+    "佇列, 隊列",
+    "執行緒, 線程",
+    "叢集, 集群",
+    "自訂, 自定義",
+    "最佳化, 優化",
+    "硬體, 硬件",
+    "元件, 組件",
+    "變數, 變量",
+    "函式, 函數",
+    "品質, 質量",
+    "頭像, 大頭貼, 大頭照",
+    "深色模式, 暗色模式, 夜間模式, 暗黑模式",
+    "淺色模式, 亮色模式",
+    "快速鍵, 快捷鍵",
+    "剪貼簿, 剪貼板",
+    "核取方塊, 勾選框, 複選框",
+    "位元組, 字節",
+    "封存, 歸檔",
+    "輕觸, 點選, 點按, 輕點, 點一下, 按一下 ! 地點選, 重點選, 焦點選, 起點選, 終點選",   # 地點+選擇 …
+]
 TERM_RE = re.compile("|".join(sorted(map(re.escape, TERMS), key=len, reverse=True)))
 SAFE_RE = re.compile("|".join(map(re.escape, SAFE)))
 
@@ -678,6 +717,100 @@ def glossary_check(src, tgt, rules, tgt_lines):
                            "line": line or find_line(tgt_lines, key, val), "message": msg})
     return issues
 
+ZH_TW_PATH = re.compile(r"(?<![A-Za-z])zh[-_]?(?:r?tw|hant(?:[-_]tw)?)(?![A-Za-z])", re.I)
+MAJ_MIN, MAJ_RATIO = 3, 3    # warn only if the majority wording is used >= 3 times and >= 3x as often
+FULLWIDTH = str.maketrans({"！": "!", "，": ",", "、": ",", "／": "/"})
+
+def parse_group(spec, where="built-in"):
+    """`金鑰, 密鑰 ! 通行密鑰` -> (members, phrases not to count). Separators: , ， 、 / ／."""
+    terms, _, ign = spec.translate(FULLWIDTH).partition("!")
+    split = lambda s: [w.strip() for w in re.split(r"[,/!]", s) if w.strip()]
+    terms, ign = split(terms), split(ign)
+    if len(terms) < 2:
+        raise ValueError("%s: a group needs two or more wordings, e.g. `金鑰, 密鑰`" % where)
+    if len({t.lower() for t in terms}) != len(terms):
+        raise ValueError("%s: the same wording is listed twice" % where)
+    def one(t):
+        p = re.escape(t)
+        if re.match(r"[A-Za-z0-9]", t):
+            p = r"(?<![A-Za-z0-9])" + p
+        if re.search(r"[A-Za-z0-9]$", t):
+            p += r"(?![A-Za-z0-9])"
+        return p
+    longest = lambda ws: sorted(ws, key=len, reverse=True)
+    return {"terms": terms, "lower": {t.lower(): t for t in terms},
+            "rx": re.compile("|".join(map(one, longest(terms))), re.I),
+            "ign": re.compile("|".join(map(re.escape, longest(ign))), re.I) if ign else None}
+
+def load_majority_groups(path):
+    """One group per line: `金鑰, 密鑰` (optionally `! phrases not to count`); # comments as in --glossary."""
+    try:
+        text = read_text(path)
+    except (OSError, UnicodeDecodeError) as x:
+        raise ValueError("cannot read %s: %s" % (path, x))
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        line = re.sub(r"\s#\s.*$", "", line).strip()
+        if line and not line.startswith("#"):
+            out.append(parse_group(line, "%s:%d" % (path, n)))
+    return out
+
+def clean_text(text):
+    """Text with placeholders and tags blanked out: {app_name}, %{app}, <a href="…"> are not words."""
+    return re.sub(r"\{[^{}\s]*\}", " ", placeholders(text)[1])
+
+def group_hits(text, g):
+    """{member: count} in text already passed through clean_text. `!` phrases are masked first; where two
+    members start at the same place the longer one counts. A member inside some other longer word still counts."""
+    if g["ign"]:
+        text = g["ign"].sub(lambda m: "\0" * len(m.group(0)), text)
+    hits = {}
+    for m in g["rx"].finditer(text):
+        t = g["lower"][m.group(0).lower()]
+        hits[t] = hits.get(t, 0) + 1
+    return hits
+
+def reference_strings(path, xc_lang):
+    """All translated values of a reference file; a file of another kind (.md, .txt …) is one block of text."""
+    text = read_text(path)
+    if not text.strip():
+        raise ValueError("the file is empty")
+    fmt = EXT.get(os.path.splitext(path)[1].lower())
+    if fmt == "po":
+        vals = load_po(text)[1]
+    elif fmt == "xcstrings":
+        vals = load_xcstrings(text, xc_lang)[1]
+    elif fmt in LOADERS:
+        vals = LOADERS[fmt](text)
+    else:
+        return [text]
+    return [v for v, _ in vals.values()]
+
+def majority_check(src, tgt, groups, counts, tgt_lines):
+    issues = []
+    for key, (val, line) in tgt.items():
+        if not val.strip() or (key in src and val == src[key][0]):
+            continue
+        cval, where = clean_text(val), []
+        for g, c in zip(groups, counts):
+            here = group_hits(cval, g)
+            for used in here:
+                others = {t: n for t, n in c.items() if t != used}
+                top = max(others.values(), default=0)
+                if top < MAJ_MIN or top < MAJ_RATIO * c.get(used, 0):
+                    continue
+                best = [t for t in g["terms"] if others.get(t) == top]
+                if any(t in here for t in best):
+                    continue          # 金鑰與密鑰: both in one string, probably two different things
+                tally = ", ".join("%s %d" % (t, c.get(t, 0)) for t in g["terms"] if c.get(t) or t == used)
+                if not where:                 # look the line up once per string, not once per group
+                    where.append(line or find_line(tgt_lines, key, val))
+                issues.append({"level": W, "category": "majority", "key": key, "line": where[0],
+                               "used": used, "majority": best,
+                               "message": "「%s」; reference mostly uses %s (%s)"
+                                          % (used, "／".join("「%s」" % t for t in best), tally)})
+    return issues
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check zh-TW (Traditional Chinese, Taiwan) translation files.")
     ap.add_argument("files", nargs="+", help="SOURCE TARGET, or a single .po / .xcstrings file")
@@ -694,6 +827,13 @@ def main(argv=None):
     ap.add_argument("--glossary", metavar="FILE",
                     help="project word list, one `english = 中文 ! avoid1, avoid2` per line; warns when a string "
                          "with the English word lacks the Chinese, or uses a word to avoid")
+    ap.add_argument("--majority", metavar="REFERENCE", action="append", default=[],
+                    help="the project's existing zh-TW file (or a folder of them; repeatable). Counts competing "
+                         "Taiwan wordings (金鑰/密鑰, 共享/共用, 供應商/提供者 …) there and warns when the target uses "
+                         "the one the reference rarely uses")
+    ap.add_argument("--majority-groups", metavar="FILE",
+                    help="extra wording groups for --majority, one `金鑰, 密鑰` per line; a group replaces "
+                         "any built-in group that shares a wording with it")
     ap.add_argument("--no-consistency", action="store_true", help="skip the consistency check")
     a = ap.parse_args(argv)
     if len(a.files) > 2:
@@ -763,6 +903,71 @@ def main(argv=None):
         except ValueError as x:
             ap.error(str(x))
         issues += glossary_check(src, tgt, rules, tgt_text.splitlines())
+    maj = None
+    if a.majority_groups and not a.majority:
+        ap.error("--majority-groups needs --majority REFERENCE")
+    if a.majority:
+        groups = [parse_group(s) for s in MAJORITY_GROUPS]
+        if a.majority_groups:
+            if not os.path.isfile(a.majority_groups):
+                ap.error("no such file: %s" % a.majority_groups)
+            try:
+                extra = load_majority_groups(a.majority_groups)
+            except ValueError as x:
+                ap.error(str(x))
+            mine = {t.lower() for g in extra for t in g["terms"]}
+            groups = [g for g in groups if not mine & set(g["lower"])] + extra
+        files, skipped, scanned, unreadable = [], [], set(), []
+        for r in a.majority:
+            if os.path.isdir(r):
+                # inside a folder, only zh-TW / zh-Hant files count (and .xcstrings, read for --xcstrings-lang),
+                # unless the folder itself is the zh-TW one (locales/zh-Hant/)
+                all_ok = ZH_TW_PATH.search(os.path.basename(os.path.abspath(r)))
+                for d, dirs, names in os.walk(r):
+                    dirs[:] = sorted(x for x in dirs if not x.startswith(".") and x != "node_modules")
+                    for nm in sorted(names):
+                        f = os.path.join(d, nm)
+                        if nm.startswith(".") or os.path.splitext(nm)[1].lower() not in EXT:
+                            continue
+                        if not (all_ok or nm.endswith(".xcstrings") or ZH_TW_PATH.search(os.path.relpath(f, r))):
+                            continue
+                        if os.path.samefile(f, tgt_path):     # a folder scan never counts the target itself
+                            skipped.append(f)
+                        else:
+                            files.append(f)
+                            scanned.add(os.path.normpath(f))
+            elif os.path.isfile(r):
+                files.append(r)
+            else:
+                ap.error("no such file or folder: %s" % r)
+        files = list(dict.fromkeys(os.path.normpath(f) for f in files))
+        if not files:
+            ap.error("--majority: no reference files found in %s" % ", ".join(a.majority))
+        strings = []
+        for f in list(files):
+            try:
+                strings += reference_strings(f, a.xcstrings_lang)
+            except Exception as x:
+                if f not in scanned:              # a file you named must be readable
+                    ap.error("cannot read --majority %s: %s" % (f, x))
+                files.remove(f)                   # one broken file in a folder scan: skip it, say so
+                unreadable.append("%s (%s)" % (f, str(x).splitlines()[0][:80]))
+        cleaned = [clean_text(s) for s in strings]
+        counts = []
+        for g in groups:
+            c = {}
+            for s in cleaned:
+                for t, n in group_hits(s, g).items():
+                    c[t] = c.get(t, 0) + n
+            counts.append(c)
+        for u in unreadable:
+            print("zh-tw-l10n-check: warning: --majority skipped unreadable %s" % u, file=sys.stderr)
+        if not strings:
+            print("zh-tw-l10n-check: warning: --majority reference has no strings, nothing to compare "
+                  "(is it the zh-TW file? for .xcstrings, is --xcstrings-lang right?)", file=sys.stderr)
+        issues += majority_check(src, tgt, groups, counts, tgt_text.splitlines())
+        maj = {"files": files, "skipped_target": skipped, "unreadable": unreadable, "strings": len(strings),
+               "groups": [{t: c.get(t, 0) for t in g["terms"]} for g, c in zip(groups, counts) if c]}
     counts = {}
     for i in issues:
         counts[i["category"]] = counts.get(i["category"], 0) + 1
@@ -770,11 +975,17 @@ def main(argv=None):
     if a.json:
         json.dump({"source": a.files[0] if len(a.files) == 2 else None, "target": tgt_path, "format": fmt,
                    "keys": {"source": len(src), "target": len(tgt)}, "errors": errors,
-                   "warnings": len(issues) - errors, "counts": counts, "issues": issues},
+                   "warnings": len(issues) - errors, "counts": counts, "issues": issues,
+                   **({"majority": maj} if maj else {})},
                   sys.stdout, ensure_ascii=False, indent=2)
         print()
     else:
         print("zh-tw-l10n-check: %s (%s, %d source keys, %d translated)" % (tgt_path, fmt, len(src), len(tgt)))
+        if maj:
+            print("  majority reference: %d file(s), %d strings%s%s%s" % (len(maj["files"]), maj["strings"],
+                  "; skipped the target itself" if maj["skipped_target"] else "",
+                  "; skipped %d unreadable file(s)" % len(maj["unreadable"]) if maj["unreadable"] else "",
+                  " — nothing to compare" if not maj["strings"] else ""))
         for i in issues:
             where = "%s:%s" % (os.path.basename(tgt_path), i["line"]) if i["line"] else os.path.basename(tgt_path)
             key = i["key"] if len(i["key"]) <= 50 else i["key"][:47] + "..."

@@ -12,7 +12,11 @@ fail=0
               "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |" \
               "cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json" \
               "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po" \
-              "gl_en.json gl_zh_TW.json --glossary glossary.txt" "en.ts zh-TW.ts" "en_wrap.ts zh-TW_wrap.ts"; do
+              "gl_en.json gl_zh_TW.json --glossary glossary.txt" "en.ts zh-TW.ts" "en_wrap.ts zh-TW_wrap.ts" \
+              "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json" \
+              "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority maj_ref2_zh-TW.yml" \
+              "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority-groups maj_groups.txt" \
+              "majdir/new_en.json majdir/new_zh-TW.json --majority majdir"; do
     echo "\$ check.py $args"
     python3 "$CHECK" $args
     echo "exit=$?"
@@ -42,6 +46,20 @@ python3 "$CHECK" cons_en.json cons_zh_TW.json --also en.yml zh-TW.yml >/dev/null
 # A malformed glossary line must be a clean usage error naming file:line.
 python3 "$CHECK" gl_en.json gl_zh_TW.json --glossary bad_glossary.txt 2>&1 >/dev/null | grep -q 'bad_glossary.txt:1' \
   || { echo "FAIL: bad glossary line"; fail=1; }
+# --majority: valid JSON with the counts; usage errors exit 2 (bad group line names file:line).
+python3 "$CHECK" --json maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["majority"]["groups"]' \
+  || { echo "FAIL: --json with --majority"; fail=1; }
+python3 "$CHECK" maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority-groups maj_bad_groups.txt 2>&1 >/dev/null | grep -q 'maj_bad_groups.txt:1' \
+  || { echo "FAIL: bad --majority-groups line"; fail=1; }
+python3 "$CHECK" maj_en.json maj_zh_TW.json --majority-groups maj_groups.txt >/dev/null 2>&1; [ $? = 2 ] \
+  || { echo "FAIL: --majority-groups without --majority"; fail=1; }
+python3 "$CHECK" maj_en.json maj_zh_TW.json --majority no_such_file.json >/dev/null 2>&1; [ $? = 2 ] \
+  || { echo "FAIL: missing --majority reference"; fail=1; }
+# A broken file found by a folder scan is skipped with a note; a named empty file is a clean usage error.
+python3 "$CHECK" majdir/new_en.json majdir/new_zh-TW.json --majority majdir 2>&1 >/dev/null | grep -q 'skipped unreadable majdir/sub/broken_zh-TW.json' \
+  || { echo "FAIL: broken file in --majority folder"; fail=1; }
+: > "$out.zh-TW.json"; python3 "$CHECK" maj_en.json maj_zh_TW.json --majority "$out.zh-TW.json" 2>&1 | grep -q 'error: cannot read --majority .*: the file is empty' \
+  || { echo "FAIL: empty --majority file"; fail=1; }; rm -f "$out.zh-TW.json"
 # No character in the Simplified list may exist in Big5 / CP950 (Taiwan Traditional).
 python3 - "$CHECK" <<'PY' || fail=1
 import importlib.util, sys

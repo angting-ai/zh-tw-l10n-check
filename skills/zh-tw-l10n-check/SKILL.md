@@ -1,6 +1,6 @@
 ---
 name: zh-tw-l10n-check
-description: Check Traditional Chinese (Taiwan; zh-TW, zh-Hant, zh_TW) translation files before opening or while reviewing a localization PR. Finds broken placeholders, Simplified Chinese characters, Mainland-China wording written in Traditional script (視頻, 默認, 軟件, 服務器…), untranslated strings, and missing/extra keys in JSON, YAML, Apple .strings/.xcstrings, gettext .po, Android strings.xml and JS/TS locale modules (.ts/.js export default objects). Use when adding or editing zh-TW/zh-Hant strings, reviewing a zh-TW PR, or when a maintainer asks for a Taiwan wording check.
+description: Check Traditional Chinese (Taiwan; zh-TW, zh-Hant, zh_TW) translation files before opening or while reviewing a localization PR. Finds broken placeholders, Simplified Chinese characters, Mainland-China wording written in Traditional script (視頻, 默認, 軟件, 服務器…), wording that differs from what the project's existing zh-TW files mostly use (金鑰/密鑰, 共享/共用), untranslated strings, and missing/extra keys in JSON, YAML, Apple .strings/.xcstrings, gettext .po, Android strings.xml and JS/TS locale modules (.ts/.js export default objects). Use when adding or editing zh-TW/zh-Hant strings, reviewing a zh-TW PR, or when a maintainer asks for a Taiwan wording check.
 ---
 
 # zh-TW localization check
@@ -38,6 +38,8 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
      --also locales/en/settings.json locales/zh-Hant/settings.json
    # the project's own word list (e.g. from its translation issue): agent = 代理 ! 代理人
    python3 "$CHECK" locales/en/chat.json locales/zh-Hant/chat.json --glossary glossary.txt
+   # adding strings to a project that already has zh-TW files: follow the wording it uses most
+   python3 "$CHECK" locales/en/new.json locales/zh-Hant/new.json --majority locales/zh-Hant/
    python3 "$CHECK" zh-TW.json --keys-as-source --context-sep "|"   # keys are the English source text (i18next natural keys, gettext-style JSON)
    ```
    The format comes from the file extension; override it with `--format json|yaml|strings|xcstrings|po|android`.
@@ -67,11 +69,13 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 | punct | warn | ASCII `, ; : ! ?` between Chinese characters; a spaced dash (` — `, ` – `, ` - `, ` -- `) between Chinese characters; ASCII `"…"` around Chinese text (use 「…」); `&` between Chinese words (use 與 or 和) |
 | glossary | warn | With `--glossary FILE`: a string whose English has a listed word but whose Chinese has none of the project's terms, or has a word to avoid. One rule per line: `agent = 代理, 代理程式 ! 代理人, 智能體` (any expected term is enough; full-width ＝ ！ ， 、 work; a line starting with `#`, or ` # ` and what follows, is a comment). English matching ignores case and extra spaces and takes plurals in -s/-es/-ies; `{agent}`-style placeholders, file names (`agent-player.db`) and hyphenated words (`multi-agent`) don't count. The Chinese side is a plain substring test, so 代理人 also contains 代理: list it after `!` to catch it. Only the main target is checked, not `--also` files |
 | consistency | warn | The same short English label (up to three words, e.g. `Save`, `Main agent`) translated two or more ways, within the file and across the files given with `--also SOURCE TARGET` |
+| majority | warn | With `--majority REFERENCE` (file or folder, repeatable): the target uses one of two normal Taiwan wordings (金鑰／密鑰, 共享／共用, 供應商／提供者, 執行個體／實例, 排程／時間表, 輕觸／點選 …) that the project's existing zh-TW files rarely use: the other one appears at least 3 times and 3× as often. A folder scan reads only zh-TW/zh-Hant paths and skips the target; a named file is always counted, so compare with the version before your edit. `--majority-groups FILE` adds groups, one `App, 應用程式 ! App Store` per line (after `!`: phrases not to count). It counts characters, not meaning: 密鑰 for "secret" beside 金鑰 for "key" is a deliberate difference, so read each warning |
 | tone | warn | The file mixes 您 and 你 |
 | missing / extra | warn | Keys in only one of the two files. A missing plural `one`/`few` key is ignored when `other` exists, because Chinese uses only `other` |
 
 ## Taiwan wording guidance
 
+- **Follow the project's existing wording** when two Taiwan words are both fine (金鑰 or 密鑰, 共享 or 共用): run with `--majority`.
 - **Be consistent with 您 / 你.** Most apps use 您 in UI text. Follow the existing file and don't mix the two.
 - **Use full-width punctuation in Chinese sentences:** ，。：；！？「」（）. Use 「」 for quotes, not “”.
   Keep ASCII inside code, placeholders, URLs, keyboard shortcuts and file names.

@@ -1,0 +1,6 @@
+---
+zh-TW:
+  billing:
+    provider: 供應商
+    note: "付款供應商"
+    other: 由供應商提供

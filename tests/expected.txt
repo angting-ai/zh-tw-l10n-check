@@ -114,3 +114,39 @@ zh-tw-l10n-check: zh-TW_wrap.ts (js, 4 source keys, 4 translated)
 Summary: 1 error(s), 0 warning(s)  [simplified 1]
 exit=1
 
+$ check.py maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json
+zh-tw-l10n-check: maj_zh_TW.json (json, 13 source keys, 13 translated)
+  majority reference: 1 file(s), 17 strings
+  WARN  majority     maj_zh_TW.json:2  k1 — 「密鑰」; reference mostly uses 「金鑰」 (金鑰 4, 密鑰 1)
+  WARN  majority     maj_zh_TW.json:3  k2 — 「共用」; reference mostly uses 「共享」 (共享 3, 共用 1)
+  WARN  majority     maj_zh_TW.json:9  k8 — 「點一下」; reference mostly uses 「輕觸」 (輕觸 3, 點一下 0)
+Summary: 0 error(s), 3 warning(s)  [majority 3]
+exit=0
+
+$ check.py maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority maj_ref2_zh-TW.yml
+zh-tw-l10n-check: maj_zh_TW.json (json, 13 source keys, 13 translated)
+  majority reference: 2 file(s), 20 strings
+  WARN  majority     maj_zh_TW.json:2  k1 — 「密鑰」; reference mostly uses 「金鑰」 (金鑰 4, 密鑰 1)
+  WARN  majority     maj_zh_TW.json:3  k2 — 「共用」; reference mostly uses 「共享」 (共享 3, 共用 1)
+  WARN  majority     maj_zh_TW.json:6  k5 — 「提供者」; reference mostly uses 「供應商」 (供應商 4, 提供者 0)
+  WARN  majority     maj_zh_TW.json:9  k8 — 「點一下」; reference mostly uses 「輕觸」 (輕觸 3, 點一下 0)
+Summary: 0 error(s), 4 warning(s)  [majority 4]
+exit=0
+
+$ check.py maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority-groups maj_groups.txt
+zh-tw-l10n-check: maj_zh_TW.json (json, 13 source keys, 13 translated)
+  majority reference: 1 file(s), 17 strings
+  WARN  majority     maj_zh_TW.json:2  k1 — 「密鑰」; reference mostly uses 「金鑰」 (金鑰 4, 密鑰 1)
+  WARN  majority     maj_zh_TW.json:9  k8 — 「點一下」; reference mostly uses 「輕觸」 (輕觸 3, 點一下 0)
+  WARN  majority     maj_zh_TW.json:11  k10 — 「應用程式」; reference mostly uses 「App」 (App 3, 應用程式 1)
+  WARN  majority     maj_zh_TW.json:12  k11 — 「分享」; reference mostly uses 「共享」／「共用」 (共享 3, 共用 3, 分享 0)
+Summary: 0 error(s), 4 warning(s)  [majority 4]
+exit=0
+
+$ check.py majdir/new_en.json majdir/new_zh-TW.json --majority majdir
+zh-tw-l10n-check: majdir/new_zh-TW.json (json, 1 source keys, 1 translated)
+  majority reference: 1 file(s), 1 strings; skipped the target itself; skipped 1 unreadable file(s)
+  WARN  majority     new_zh-TW.json:1  x — 「密鑰」; reference mostly uses 「金鑰」 (金鑰 3, 密鑰 0)
+Summary: 0 error(s), 1 warning(s)  [majority 1]
+exit=0
+
