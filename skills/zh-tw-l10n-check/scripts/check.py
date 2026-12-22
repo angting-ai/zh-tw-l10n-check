@@ -65,7 +65,9 @@ SAFE = ["數據機", "文件名稱", "內存在", "在線上", "在線性", "字
         "內存放", "內存款", "內存入", "內存貨", "內存取", "內存有", "光標記", "光標示",
         "加載入", "加載具", "提取要求", "主頁籤", "店主頁", "版主頁", "直接入", "連接入", "銜接入", "迎接入", "前提取", "服務器材", "用戶端", "租用戶",
         # non-computer networks, normal in Taiwan
-        "人際網絡", "人脈網絡", "社會網絡", "關係網絡", "交通網絡", "銷售網絡", "服務網絡"]
+        "人際網絡", "人脈網絡", "社會網絡", "關係網絡", "交通網絡", "銷售網絡", "服務網絡",
+        # 保存 = keep / preserve (not the Save button), normal in Taiwan (12-22 lina review)
+        "妥善保存", "長期保存", "永久保存", "保存期限", "保存期間", "保存良好"]
 TERM_RE = re.compile("|".join(sorted(map(re.escape, TERMS), key=len, reverse=True)))
 SAFE_RE = re.compile("|".join(map(re.escape, SAFE)))
 
