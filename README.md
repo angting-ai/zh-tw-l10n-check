@@ -167,6 +167,32 @@ it gave 1, 2 and 1 warnings. All four were harmless (當前頁面, 請稍等片�
 can be wrong on short labels, so read each hit. It doesn't judge whether a replacement fits the context
 (連接 for a SQL join or 連接埠 for a port still need a reviewer).
 
+## Filling in missing strings (`missing.py`)
+
+When a zh-TW file lacks keys that the English file has, export them, translate, and merge them back:
+
+```bash
+python3 skills/zh-tw-l10n-check/scripts/missing.py export locales/en.yml locales/zh-TW.yml --ref locales/zh-CN.yml > todo.json
+# todo.json: {"bills.title": {"source": "Bills", "ref": "账单"}, ...}  (ref = meaning hint only)
+# translate into done.json: {"bills.title": "帳單", ...}
+python3 skills/zh-tw-l10n-check/scripts/missing.py merge locales/en.yml locales/zh-TW.yml done.json > new-zh-TW.yml
+python3 skills/zh-tw-l10n-check/scripts/check.py locales/en.yml new-zh-TW.yml
+```
+
+`export` reads every format `check.py` reads and lists, on stderr, keys only the zh-TW file has.
+`merge` handles JSON and YAML (YAML needs `pip install pyyaml`). By default it writes the file in the English nesting and key order,
+keeps every existing translation as it is, and drops keys the English no longer has (listed on stderr).
+With `--keep-target-order` it keeps the zh-TW file's own order and extra keys and puts each new key
+after its previous English sibling, for the smallest diff when the project's file isn't in English order.
+Everything it removes (old keys, and a zh-TW value whose shape differs from the English one, such as a string
+where English now has a section) is listed on stderr as `dropped`. Lists are written whole or not at all.
+Write to a new file: `> zh-TW.yml` would empty the file before `merge` reads it.
+YAML output is re-serialised by PyYAML, so quotes on existing lines can change, and unquoted `yes`/`no`/`on`/`off`
+keys come out as `true`/`false`; check `git diff` before you commit.
+Exit code 1 means some translations in done.json matched no English key (typo in a key).
+We used it for Sure's Bills file (270 strings, YAML, English order) and JumpServer lina (26 strings,
+JSON, `--keep-target-order`): both outputs were byte-identical to the files we had built by hand.
+
 ## Example output
 
 ```

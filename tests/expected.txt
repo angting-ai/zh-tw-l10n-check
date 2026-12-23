@@ -150,6 +150,90 @@ zh-tw-l10n-check: majdir/new_zh-TW.json (json, 1 source keys, 1 translated)
 Summary: 0 error(s), 1 warning(s)  [majority 1]
 exit=0
 
+$ missing.py export mis_en.json mis_zh_TW.json
+missing.py: 3 missing, 1 target-only keys: old_key
+{
+ "app.title": {
+  "source": "Bills"
+ },
+ "app.count": {
+  "source": "%{count} bills"
+ },
+ "new_key": {
+  "source": "Use"
+ }
+}
+exit=0
+
+$ missing.py merge mis_en.json mis_zh_TW.json mis_done.json
+missing.py: filled 3, still missing 0, dropped 1, unused translations 0
+  dropped: old_key
+{
+  "app": {
+    "title": "帳單",
+    "save": "儲存",
+    "count": "%{count} 筆帳單"
+  },
+  "drafts": "草稿",
+  "new_key": "使用"
+}
+exit=0
+
+$ missing.py merge mis_en.json mis_zh_TW.json mis_done.json --keep-target-order
+missing.py: filled 3, still missing 0, dropped 0, unused translations 0
+{
+  "drafts": "草稿",
+  "new_key": "使用",
+  "app": {
+    "title": "帳單",
+    "save": "儲存",
+    "count": "%{count} 筆帳單"
+  },
+  "old_key": "舊字串"
+}
+exit=0
+
+$ missing.py export mis_en.yml mis_zh-TW.yml
+missing.py: 2 missing, 1 target-only keys: bills.stale
+{
+ "bills.title": {
+  "source": "Bills"
+ },
+ "bills.detail.around": {
+  "source": "around %{date}"
+ }
+}
+exit=0
+
+$ missing.py merge mis_en.yml mis_zh-TW.yml mis_done_yml.json
+missing.py: filled 2, still missing 0, dropped 1, unused translations 0
+  dropped: bills.stale
+---
+zh-TW:
+  bills:
+    title: 帳單
+    detail:
+      next: 下次付款
+      around: '%{date} 左右'
+exit=0
+
+$ missing.py merge mis2_en.json mis2_zh_TW.json mis2_done.json --keep-target-order
+missing.py: filled 4, still missing 0, dropped 2, unused translations 0
+  dropped: plan.old
+  dropped: share
+{
+  "days": [
+    "日",
+    "一"
+  ],
+  "on": "開",
+  "plan": "方案",
+  "share": {
+    "title": "分享"
+  }
+}
+exit=0
+
 $ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
 siblings.py: 4 changed string(s), 4 sibling(s) still using a replaced word
   WARN  sibling  menu.open — still 「打開」 (changed to 「開啟」 in menu.openNew, next to it): 打開

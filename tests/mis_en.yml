@@ -1,0 +1,6 @@
+en:
+  bills:
+    title: Bills
+    detail:
+      next: Next payment
+      around: "around %{date}"

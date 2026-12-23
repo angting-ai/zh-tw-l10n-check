@@ -1,0 +1,5 @@
+zh-TW:
+  bills:
+    detail:
+      next: 下次付款
+    stale: 舊的

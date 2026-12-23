@@ -78,6 +78,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 - **Follow the project's existing wording** when two Taiwan words are both fine (金鑰 or 密鑰, 共享 or 共用): run with `--majority`.
 - **After changing wording in an existing file**, run `scripts/siblings.py BEFORE AFTER` (BEFORE from the target branch, not HEAD) to find strings on the same screen that still use the word you replaced; exit 1 means read each hit, not that all must change.
 - **After a file-wide find-and-replace** (設備→裝置, 選中→選取), run `scripts/boundary.py BEFORE AFTER` (needs `pip install jieba opencc-python-reimplemented`) to catch replacements that cut across two words (預設備註 → 預裝置註).
+- **Filling in missing strings:** `scripts/missing.py export EN TARGET [--ref zh-CN] > todo.json`, translate into `{"key": "譯文"}`, then `scripts/missing.py merge EN TARGET done.json > new` (JSON/YAML; `--keep-target-order` for the smallest diff). Run `check.py` on the result.
 - **Be consistent with 您 / 你.** Most apps use 您 in UI text. Follow the existing file and don't mix the two.
 - **Use full-width punctuation in Chinese sentences:** ，。：；！？「」（）. Use 「」 for quotes, not “”.
   Keep ASCII inside code, placeholders, URLs, keyboard shortcuts and file names.

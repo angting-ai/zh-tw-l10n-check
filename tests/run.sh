@@ -24,6 +24,18 @@ fail=0
   done
 } > "$out"
 {
+  M=../skills/zh-tw-l10n-check/scripts/missing.py
+  for args in "export mis_en.json mis_zh_TW.json" "merge mis_en.json mis_zh_TW.json mis_done.json" \
+              "merge mis_en.json mis_zh_TW.json mis_done.json --keep-target-order" \
+              "export mis_en.yml mis_zh-TW.yml" "merge mis_en.yml mis_zh-TW.yml mis_done_yml.json" \
+              "merge mis2_en.json mis2_zh_TW.json mis2_done.json --keep-target-order"; do
+    echo "\$ missing.py $args"
+    python3 "$M" $args 2>&1
+    echo "exit=$?"
+    echo
+  done
+} >> "$out"
+{
   echo "\$ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json"
   python3 ../skills/zh-tw-l10n-check/scripts/siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
   echo "exit=$?"
