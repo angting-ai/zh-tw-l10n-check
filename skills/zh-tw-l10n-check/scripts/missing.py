@@ -22,7 +22,7 @@
       new key after its previous SOURCE sibling: use it when the project's file
       isn't in SOURCE order and you want the smallest diff.
 """
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check as C
 
@@ -88,7 +88,10 @@ def merge(a):
     sname, s = root(stree) if kind == "yaml" else (None, stree)
     tname, t = root(ttree) if kind == "yaml" else (None, ttree)
     if sname and not tname and ttree is None:
-        tname = os.path.splitext(os.path.basename(a.target))[0]
+        stem = os.path.splitext(os.path.basename(a.target))[0].split(".")[-1]   # views/x/zh-TW.yml, x.zh-TW.yml
+        if not re.match(r"^[a-z]{2,3}([-_]([A-Za-z]{2,4}|[0-9]{3}))*$", stem):
+            sys.exit("missing.py: TARGET doesn't exist and its name doesn't say the locale (want e.g. zh-TW.yml)")
+        tname = stem
     used, absent, NO = set(), [], object()
     def node(v, tv, key, top):
         if top:                                    # ARB @metadata: keep TARGET's own

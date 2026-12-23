@@ -217,6 +217,23 @@ zh-TW:
       around: '%{date} 左右'
 exit=0
 
+$ missing.py merge mis_en.yml new_mis.zh-TW.yml mis_done_yml.json
+missing.py: warning: TARGET is empty or missing, starting from nothing
+missing.py: filled 2, still missing 1, dropped 0, unused translations 0
+  still missing: bills.detail.next
+---
+zh-TW:
+  bills:
+    title: 帳單
+    detail:
+      around: '%{date} 左右'
+exit=0
+
+$ missing.py merge mis_en.yml new_mis_notalocale.yml mis_done_yml.json
+missing.py: warning: TARGET is empty or missing, starting from nothing
+missing.py: TARGET doesn't exist and its name doesn't say the locale (want e.g. zh-TW.yml)
+exit=1
+
 $ missing.py merge mis2_en.json mis2_zh_TW.json mis2_done.json --keep-target-order
 missing.py: filled 4, still missing 0, dropped 2, unused translations 0
   dropped: plan.old
