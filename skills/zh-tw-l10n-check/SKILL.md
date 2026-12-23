@@ -63,7 +63,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 | Category | Level | What |
 |---|---|---|
 | placeholder | error | `{name}`, `{{name}}`, `%{name}`, `%s %d %@ %1$s`, `%(name)s`, Chrome `$NAME$`, ICU argument names, HTML/XML tags: anything missing or added compared with the source |
-| simplified | error | ~630 common Simplified-only characters (none of them exist in Big5/CP950) |
+| simplified | error | ~630 common Simplified-only characters (none of them exist in Big5/CP950; 着 included), plus ~35 Simplified spellings built on 于 and 么, whose characters also occur in Traditional text (由于, 用于, 大于, 什么 → 由於, 用於, 大於, 什麼). A surname 于 right after 由／在／位 (由于美人主持) is a known false alarm |
 | term | error/warn | Mainland wording in Traditional script, with the Taiwan alternative |
 | untranslated | warn | Same as the source and contains two or more English words |
 | punct | warn | ASCII `, ; : ! ?` between Chinese characters; a spaced dash (` — `, ` – `, ` - `, ` -- `) between Chinese characters; ASCII `"…"` around Chinese text (use 「…」); `&` between Chinese words (use 與 or 和) |

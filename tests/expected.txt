@@ -150,6 +150,15 @@ zh-tw-l10n-check: majdir/new_zh-TW.json (json, 1 source keys, 1 translated)
 Summary: 0 error(s), 1 warning(s)  [majority 1]
 exit=0
 
+$ check.py sw_en.json sw_zh_TW.json
+zh-tw-l10n-check: sw_zh_TW.json (json, 6 source keys, 6 translated)
+  ERROR simplified   sw_zh_TW.json:2  a — Simplified spelling: 由于 → 由於
+  ERROR simplified   sw_zh_TW.json:3  b — Simplified spelling: 什么 → 什麼
+  ERROR simplified   sw_zh_TW.json:4  c — Simplified characters: 着
+  ERROR simplified   sw_zh_TW.json:7  f — Simplified characters: 络 问 题; Simplified spelling: 由于 → 由於
+Summary: 4 error(s), 0 warning(s)  [simplified 4]
+exit=1
+
 $ missing.py export mis_en.json mis_zh_TW.json
 missing.py: 3 missing, 1 target-only keys: old_key
 {

@@ -30,7 +30,19 @@ SIMPLIFIED = set(
     "脚脱脸舰艺节芦苏茎药莱莹营萧萨蓝虑虽蚀蛮补衬袭装观规览讨训议讯记讲许论访证评识诉词译试诗诚话诞询详误"
     "读课谁调谈谋谢谣谱货质贩贪贫购贯贴贵贷费贺贼资赏赔赖赚赛赞赠赵趋跃践踪轨转轮轰轻载较辅辆辈辉输边达迁"
     "迈远违连迟递逻遗邮郑释鉴针钟钢钱钻铁铃铜铭银链销锁锅错锻镜闪闭闯闲闹闻阁阅队阳阴阵阶际陆陈险随难雾静"
-    "韩页顶顺须顾顿预领颗题颜额风飞饭饮饰饱馆驱驾验骂骗鸡鸣鸭麦黄齐齿龄")
+    "韩页顶顺须顾顿预领颗题颜额风飞饭饮饰饱馆驱驾验骂骗鸡鸣鸭麦黄齐齿龄"
+    "着")   # 着 is not in CP950 (HKSCS only); Taiwan writes 著
+
+# 于, 么 and 着 also exist in Traditional text, so they are not in SIMPLIFIED, but these
+# words are their Simplified spellings (Taiwan: 於, 麼, 著). Found in a real zh-Hant page
+# that passed the character check (12-24: 由于, 什么, 用于, 帶着).
+SIMP_WORDS = {w: w.replace("于", "於").replace("么", "麼").replace("着", "著") for w in (
+    "由于 用于 等于 基于 位于 在于 于是 至于 处于 属于 过于 对于 关于 终于 鉴于 免于 便于 易于 难于 善于 敢于 急于 "
+    "大于 高于 低于 多于 少于 早于 晚于 不同于 致力于 有助于 出于 介于 源于 限于 勇于 忙于 "
+    "什么 怎么 那么 这么 多么 要么 为什么 "
+    "帶着 接着 意味着 跟着 沿着 看着 隨着 随着 有着 等着 着急 着想 着手 睡着 試着 试着 向着 朝着 穿着 拿着 本着 憑着").split()
+    if not any(c in SIMPLIFIED for c in w)}   # words with another Simplified-only character are already caught
+SIMP_WORDS_RE = re.compile("|".join(sorted(map(re.escape, SIMP_WORDS), key=len, reverse=True)))
 
 # Mainland-China usage written in Traditional script -> (Taiwan wording, level).
 # "warn" = also a normal word in Taiwan in some contexts; read it in context.
@@ -596,8 +608,11 @@ def check(src, tgt, tgt_lines, tgt_name):
                                         "unexpected " + " ".join(extra) if extra else "") if p)
             add(E, "placeholder", key, msg)
         simp = "".join(dict.fromkeys(c for c in val if c in SIMPLIFIED))
-        if simp:
-            add(E, "simplified", key, "Simplified characters: " + " ".join(simp))
+        sw = list(dict.fromkeys(SIMP_WORDS_RE.findall(val)))
+        if simp or sw:            # one error per string, as before SIMP_WORDS
+            add(E, "simplified", key, "; ".join(p for p in (
+                "Simplified characters: " + " ".join(simp) if simp else "",
+                "Simplified spelling: " + ", ".join("%s → %s" % (w, SIMP_WORDS[w]) for w in sw) if sw else "") if p))
         seen = set()
         for m in TERM_RE.finditer(SAFE_RE.sub(lambda m: "\0" * len(m.group(0)), val)):
             if m.group(0) not in seen:
