@@ -260,6 +260,21 @@ missing.py: filled 4, still missing 0, dropped 2, unused translations 0
 }
 exit=0
 
+$ missing.py coverage cov
+missing.py: skipped locales/en/broken.json: Expecting value: line 1 column 6 (char 5)
+     2 / 3      views/a/zh-TW.yml
+     2 / 2      views/b/zh-TW.yml (empty)
+     1 / 1      locales/zh-TW/settings.json (no file)
+     1 / 3      views/a/devise.zh-TW.yml
+missing.py: 6 of 11 keys missing in 4 file(s)
+exit=0
+
+$ missing.py coverage cov --top 1
+missing.py: skipped locales/en/broken.json: Expecting value: line 1 column 6 (char 5)
+     2 / 3      views/a/zh-TW.yml
+missing.py: 6 of 11 keys missing in 4 file(s)
+exit=0
+
 $ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
 siblings.py: 4 changed string(s), 4 sibling(s) still using a replaced word
   WARN  sibling  menu.open — still 「打開」 (changed to 「開啟」 in menu.openNew, next to it): 打開

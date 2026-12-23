@@ -169,6 +169,23 @@ can be wrong on short labels, so read each hit. It doesn't judge whether a repla
 
 ## Filling in missing strings (`missing.py`)
 
+To see where the gaps are across a whole project first, point `coverage` at the locales folder:
+
+```bash
+python3 skills/zh-tw-l10n-check/scripts/missing.py coverage config/locales --top 5
+#    352 / 353    views/admin/system_health/zh-TW.yml
+#    172 / 172    views/monobank_items/zh-TW.yml (no file)
+#    ...
+# missing.py: 3716 of 11603 keys missing in 91 file(s)
+```
+
+It finds English files named after the locale (`views/budgets/en.yml`) or inside a folder named after it
+(`locales/en/common.json`), pairs each with the zh-TW file at the same place, and counts the keys it lacks
+(a zh-TW file that doesn't exist counts every key). Rails `devise.en.yml` pairs with `devise.zh-TW.yml`; an English plural
+`one` form isn't counted when zh-TW has `other`, since Chinese has one plural form; unreadable files are skipped with a note on stderr.
+Point it at the folder that holds `en/`, not at `en/` itself. `--source` and `--target` change the locale names
+(`--target zh-Hant`, `--target zh_TW`).
+
 When a zh-TW file lacks keys that the English file has, export them, translate, and merge them back:
 
 ```bash

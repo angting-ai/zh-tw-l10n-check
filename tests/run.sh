@@ -30,7 +30,8 @@ fail=0
               "merge mis_en.json mis_zh_TW.json mis_done.json --keep-target-order" \
               "export mis_en.yml mis_zh-TW.yml" "merge mis_en.yml mis_zh-TW.yml mis_done_yml.json" \
               "merge mis_en.yml new_mis.zh-TW.yml mis_done_yml.json" "merge mis_en.yml new_mis_notalocale.yml mis_done_yml.json" \
-              "merge mis2_en.json mis2_zh_TW.json mis2_done.json --keep-target-order"; do
+              "merge mis2_en.json mis2_zh_TW.json mis2_done.json --keep-target-order" \
+              "coverage cov" "coverage cov --top 1"; do
     echo "\$ missing.py $args"
     python3 "$M" $args 2>&1
     echo "exit=$?"

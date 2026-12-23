@@ -7,6 +7,17 @@
       text (for example zh-CN) as a meaning hint. Reads every format check.py
       reads. Also prints, on stderr, TARGET keys that SOURCE no longer has.
 
+  missing.py coverage DIR [--source en] [--target zh-TW] [--top N]
+      Walks DIR for SOURCE locale files, either named after the locale
+      (views/budgets/en.yml, en.json) or inside a folder named after it
+      (locales/en/common.json), pairs each with the TARGET file at the same
+      place, and prints how many keys each TARGET file lacks, largest first,
+      then the total. A TARGET file that doesn't exist counts every key;
+      Rails-style devise.en.yml pairs with devise.zh-TW.yml; an English
+      plural "one" form is not counted when the target has "other"
+      (Chinese has one plural form); unreadable files are skipped on stderr.
+      Use it to pick the next batch; export does the per-file work.
+
   missing.py merge SOURCE TARGET done.json > new_target
       done.json is {"key": "translation"} for the keys you translated.
       Writes TARGET again with SOURCE's nesting and key order: existing
@@ -147,6 +158,55 @@ def merge(a):
         sys.stdout.write("---\n" + yaml.dump(tree, allow_unicode=True, sort_keys=False, width=1000))
     return 1 if unused else 0
 
+def pairs(top, src, tgt):
+    for d, dirs, files in os.walk(top):
+        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and x != "node_modules")
+        parts = os.path.relpath(d, top).split(os.sep)
+        for f in sorted(files):
+            stem, ext = os.path.splitext(f)
+            if C.EXT.get(ext.lower()) not in C.LOADERS:
+                continue
+            if stem == src:
+                yield os.path.join(d, f), os.path.join(d, tgt + ext)
+            elif stem.endswith("." + src):              # Rails devise.en.yml
+                yield os.path.join(d, f), os.path.join(d, stem[:-len(src)] + tgt + ext)
+            elif src in parts:
+                i = len(parts) - 1 - parts[::-1].index(src)
+                q = parts[:i] + [tgt] + parts[i + 1:]
+                yield os.path.join(d, f), os.path.join(top, *q, f)
+
+def plural_one(k, tgt):
+    """en's "one" form: Chinese has only "other", so it is not a gap when the target has that."""
+    for sep in (".", "_"):
+        if k.endswith(sep + "one"):
+            return (k[:-3] + "other") in tgt
+    return False
+
+def coverage(a):
+    if not os.path.isdir(a.dir):
+        sys.exit("missing.py: %s is not a folder" % a.dir)
+    rows, total, keys = [], 0, 0
+    for sp, tp in pairs(a.dir, a.source, a.target):
+        try:
+            src = load_any(sp)
+            has = os.path.exists(tp) and C.read_text(tp).strip()
+            tgt = load_any(tp) if has else {}
+        except (Exception, SystemExit) as e:
+            print("missing.py: skipped %s: %s" % (os.path.relpath(sp, a.dir), e), file=sys.stderr)
+            continue
+        miss = sum(1 for k in src if k not in tgt and not plural_one(k, tgt))
+        keys += len(src); total += miss
+        if miss:
+            note = "" if has else (" (empty)" if os.path.exists(tp) else " (no file)")
+            rows.append((miss, len(src), os.path.relpath(tp, a.dir), note))
+    rows.sort(key=lambda r: (-r[0], r[2]))
+    for miss, n, path, note in rows[:a.top] if a.top > 0 else rows:
+        print("%6d / %-6d %s%s" % (miss, n, path, note))
+    print("missing.py: %d of %d keys missing in %d file(s)" % (total, keys, len(rows)))
+    if not keys and os.path.basename(os.path.normpath(a.dir)) == a.source:
+        print("missing.py: point at the folder that holds %s/, not at %s/ itself" % (a.source, a.source), file=sys.stderr)
+    return 0
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -154,8 +214,10 @@ def main(argv=None):
     m = sub.add_parser("merge"); m.add_argument("source"); m.add_argument("target"); m.add_argument("done")
     m.add_argument("--indent", type=int, default=2)
     m.add_argument("--keep-target-order", action="store_true", help="keep TARGET's key order and its extra keys; put each new key after its previous SOURCE sibling (smallest diff)")
+    c = sub.add_parser("coverage"); c.add_argument("dir"); c.add_argument("--source", default="en"); c.add_argument("--target", default="zh-TW")
+    c.add_argument("--top", type=int, default=0, help="print only the N largest gaps")
     a = ap.parse_args(argv)
-    return export(a) if a.cmd == "export" else merge(a)
+    return {"export": export, "merge": merge, "coverage": coverage}[a.cmd](a)
 
 if __name__ == "__main__":
     sys.exit(main() or 0)

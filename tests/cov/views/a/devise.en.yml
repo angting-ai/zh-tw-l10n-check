@@ -1,0 +1,6 @@
+en:
+  devise:
+    hi: Hi
+    items:
+      one: One item
+      other: "%{count} items"
