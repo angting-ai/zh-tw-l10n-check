@@ -147,6 +147,26 @@ normal Taiwan uses too (申請程序, 保存期限). Deleting a word without rep
 It reads the same formats as check.py except .po and .xcstrings, and warns when the two files share
 few keys (wrong file or two different formats).
 
+
+## After a find-and-replace: replacements that cut a word (`boundary.py`)
+
+A file-wide replace also hits places where the two characters belong to two different words.
+Two real cases from our own drafts (both caught in review, before the PR):
+設備→裝置 turned 預設備註 (預設 + 備註) into 預裝置註, and 選中→選取 turned 點選中間 (點選 + 中間) into 點選取間.
+
+```bash
+pip install jieba opencc-python-reimplemented
+python3 skills/zh-tw-l10n-check/scripts/boundary.py /tmp/before.json locales/zh-TW.json
+```
+
+It segments each changed string's old text with jieba, on a Simplified copy so jieba's dictionary applies.
+It warns when a word that your change replaces as a whole word elsewhere (設備 in 所有設備) was also replaced
+where it straddles two segmented words. Exit code: 0 nothing found, 1 warnings, 2 usage error or missing dependency.
+On three of our batches of 104, 301 and 280 changed strings (SiYuan, DataEase, JumpServer luna; all already reviewed),
+it gave 1, 2 and 1 warnings. All four were harmless (當前頁面, 請稍等片刻). jieba was trained on Mainland text and
+can be wrong on short labels, so read each hit. It doesn't judge whether a replacement fits the context
+(連接 for a SQL join or 連接埠 for a port still need a reviewer).
+
 ## Example output
 
 ```

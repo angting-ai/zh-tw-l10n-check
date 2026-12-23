@@ -72,6 +72,13 @@ python3 "$CHECK" majdir/new_en.json majdir/new_zh-TW.json --majority majdir 2>&1
   || { echo "FAIL: broken file in --majority folder"; fail=1; }
 : > "$out.zh-TW.json"; python3 "$CHECK" maj_en.json maj_zh_TW.json --majority "$out.zh-TW.json" 2>&1 | grep -q 'error: cannot read --majority .*: the file is empty' \
   || { echo "FAIL: empty --majority file"; fail=1; }; rm -f "$out.zh-TW.json"
+# boundary.py (needs jieba + opencc-python-reimplemented; skipped if not installed): catches the two
+# real cross-word replacements from 2026-12-23 (預設備註→預裝置註, 點選中間→點選取間), not 開檔 in 打開檔案.
+if python3 -c "import jieba, opencc" 2>/dev/null; then
+  b=$(python3 -W ignore ../skills/zh-tw-l10n-check/scripts/boundary.py bnd_old_zh-TW.json bnd_new_zh-TW.json 2>/dev/null)
+  echo "$b" | grep -q "  a — 「設備」 spans 「預設」 + 「備註」" && echo "$b" | grep -q "  b — 「選中」 spans 「點選」 + 「中間」" \
+    && ! echo "$b" | grep -q "  f —" && ! echo "$b" | grep -q "  c —" || { echo "FAIL: boundary.py"; echo "$b"; fail=1; }
+else echo "(boundary.py tests skipped: pip install jieba opencc-python-reimplemented)"; fi
 # No character in the Simplified list may exist in Big5 / CP950 (Taiwan Traditional).
 python3 - "$CHECK" <<'PY' || fail=1
 import importlib.util, sys
