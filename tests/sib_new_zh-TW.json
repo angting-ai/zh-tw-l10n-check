@@ -1,0 +1,18 @@
+{
+  "menu": {
+    "open": "打開",
+    "openNew": "在新視窗中開啟",
+    "close": "關閉"
+  },
+  "settings": {
+    "usage": {
+      "cards": { "cost": "實際費用以供應商帳單為準。" },
+      "local": { "unknown": "費用以服務商帳單為準。" }
+    }
+  },
+  "client": "用戶端 ID",
+  "help": "點選按鈕開始。",
+  "helpNext": "點擊這裡。",
+  "share": "分享到社區",
+  "notice": "已分享到社群，點選查看"
+}

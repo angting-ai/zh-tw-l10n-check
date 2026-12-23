@@ -150,3 +150,10 @@ zh-tw-l10n-check: majdir/new_zh-TW.json (json, 1 source keys, 1 translated)
 Summary: 0 error(s), 1 warning(s)  [majority 1]
 exit=0
 
+$ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
+siblings.py: 4 changed string(s), 4 sibling(s) still using a replaced word
+  WARN  sibling  menu.open — still 「打開」 (changed to 「開啟」 in menu.openNew, next to it): 打開
+  WARN  sibling  settings.usage.local.unknown — still 「服務商」 (changed to 「供應商」 in settings.usage.cards.cost, next to it): 費用以服務商帳單為準。
+  WARN  sibling  helpNext — still 「點擊」 (changed to 「點選」 in help, next to it): 點擊這裡。
+  WARN  sibling  share — still 「社區」 (changed to 「社群」 in notice, next to it): 分享到社區
+exit=1

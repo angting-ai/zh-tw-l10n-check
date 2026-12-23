@@ -23,6 +23,18 @@ fail=0
     echo
   done
 } > "$out"
+{
+  echo "\$ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json"
+  python3 ../skills/zh-tw-l10n-check/scripts/siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
+  echo "exit=$?"
+} >> "$out"
+# siblings.py: identical files report nothing and exit 0.
+python3 ../skills/zh-tw-l10n-check/scripts/siblings.py sib_old_zh-TW.json sib_old_zh-TW.json >/dev/null \
+  || { echo "FAIL: siblings.py on identical files"; fail=1; }
+: > "$out.zh-TW.json"; python3 ../skills/zh-tw-l10n-check/scripts/siblings.py "$out.zh-TW.json" sib_new_zh-TW.json >/dev/null 2>&1; [ $? = 2 ] \
+  || { echo "FAIL: siblings.py empty file must exit 2"; fail=1; }; rm -f "$out.zh-TW.json"
+python3 ../skills/zh-tw-l10n-check/scripts/siblings.py no_such_zh-TW.json sib_new_zh-TW.json >/dev/null 2>&1; [ $? = 2 ] \
+  || { echo "FAIL: siblings.py missing file must exit 2"; fail=1; }
 
 # Clean Taiwan sample must produce no findings at all.
 grep -A2 '^\$ check.py clean_en.json' "$out" | grep -q 'Summary: 0 error(s), 0 warning(s)' \

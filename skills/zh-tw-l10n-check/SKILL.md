@@ -76,6 +76,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 ## Taiwan wording guidance
 
 - **Follow the project's existing wording** when two Taiwan words are both fine (金鑰 or 密鑰, 共享 or 共用): run with `--majority`.
+- **After changing wording in an existing file**, run `scripts/siblings.py BEFORE AFTER` (BEFORE from the target branch, not HEAD) to find strings on the same screen that still use the word you replaced; exit 1 means read each hit, not that all must change.
 - **Be consistent with 您 / 你.** Most apps use 您 in UI text. Follow the existing file and don't mix the two.
 - **Use full-width punctuation in Chinese sentences:** ，。：；！？「」（）. Use 「」 for quotes, not “”.
   Keep ASCII inside code, placeholders, URLs, keyboard shortcuts and file names.

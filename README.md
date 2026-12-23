@@ -108,6 +108,45 @@ files checked against themselves it gave 234 warnings; the ones we read were the
 On the review fixes in our own PRs (FadCam, Girru ×3, RemoveMacAI, Sure ×2; 151 strings when rebuilt from git history)
 it flags **7**, all fixed by the reviewer and none caught by the other rules: 5× 點選 → 輕觸, Sure's 共用 → 共享 and 時間表.
 
+## After a wording fix: siblings that didn't change (`siblings.py`)
+
+When you fix wording in an existing zh-TW file (點擊 → 點選, 服務商 → 供應商), reviewers mostly
+ask about consistency, not about the words you changed: "this menu now says 開啟 here and 打開 in
+the item next to it". `siblings.py` compares the file before and after your change:
+
+```bash
+# BEFORE = the file on the branch you're targeting (not HEAD, if you've already committed);
+# keep the same extension, the format is chosen from it.
+git show origin/main:locales/zh-TW.json > /tmp/before.json
+python3 skills/zh-tw-l10n-check/scripts/siblings.py /tmp/before.json locales/zh-TW.json
+```
+
+Exit code: 0 nothing found, 1 siblings found (read each one — not every hit needs a change),
+2 usage error (unreadable, empty or unsupported file, negative option). Options: `--window N`, `--label-len N`,
+`--min-len N` (shortest tracked word, default 2).
+
+For every changed string it finds tracked words whose count went down (check.py's term list
+plus UI words such as 打開, 重置, 社區, 退出, 服務商, 控件), then warns about strings that still
+use the old word and are likely on the same screen: same key prefix, same grandparent for keys
+4+ levels deep (`settings.usage.cards.*` and `settings.usage.local.*`), within 3 entries in file
+order (`--window`), or any short label of ≤ 10 characters (`--label-len`; menu items and buttons).
+
+Tried on two real reviews (both were reviewed before this script existed):
+- a draft of [SiYuan #22226](https://github.com/siyuan-note/siyuan/pull/22226) (84 changed strings): it flagged all five
+  "two wordings in one menu" problems the reviewer found (打開 in the Open-with submenu, the tray menu's
+  退出程序, 重置 on the reset buttons, 分享到社區, the 人工智能 settings tab), among 75 warnings (18 of them are
+  the remaining 打開, real but left for a later pass; read the rest one by one);
+- [Cherry Studio #27914](https://github.com/CherryHQ/cherry-studio/pull/27914) (130 changed strings): all three findings of the
+  project's review bot (點擊 next to 點選 in Computer Use help, 服務商 on the usage page, 待掃碼), plus
+  four 退出 labels, in 8 warnings.
+
+Limits: only words in its list are tracked, and "same screen" is a guess from keys, file order and
+length, so read each hit. A short label anywhere in the file counts, so changing one 退出 lists every
+short 退出 (including ones Taiwan also uses, like 退出群組); words such as 程序, 本地, 保存, 當前 have
+normal Taiwan uses too (申請程序, 保存期限). Deleting a word without replacing it shows as "removed".
+It reads the same formats as check.py except .po and .xcstrings, and warns when the two files share
+few keys (wrong file or two different formats).
+
 ## Example output
 
 ```
