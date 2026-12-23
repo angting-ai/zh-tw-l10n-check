@@ -260,7 +260,7 @@ Most review fixes are about meaning, context and using one wording per term, for
 - It is a first pass, **not a native speaker**. It can't judge meaning, tone or context. Warnings
   (用戶, 保存, 數據, 設置, 登錄 …) are sometimes correct Taiwan usage, so read them in context.
 - The term list is deliberately short and conservative. Missing a problem is better than a false alarm.
-- The Simplified list has about 630 common characters, not all of them. Each one has been checked to be absent from Big5/CP950.
+- The Simplified list has 2,189 characters: every GB2312 character that is absent from Big5/CP950, that OpenCC s2t changes and t2s leaves alone (plus 着 and 啰). It follows Taiwan's standard: 16 of them are standard Hong Kong forms (温 户 税 脱 悦 着 叁 卧 兑 葱 …), so a zh-Hant-HK file gets errors for those. Japanese kanji that share a Simplified form (国 会 来) are flagged too. On 33,020 lines of real zh-TW / zh-Hant locale files it flagged nothing that was not really Simplified. Characters that exist in both scripts (复, 后, 里, 于, 么…) are only caught as words.
   It also flags about 35 Simplified spellings built on 于 and 么, which occur in Traditional text too (由于, 用于, 大于, 什么 → 由於, 用於, 大於, 什麼). A surname 于 right after 由／在／位 (由于美人主持) is a known false alarm.
 - Without PyYAML, YAML uses a minimal built-in parser that handles simple nested maps, quoted/plain scalars and `|`/`>` blocks.
   Anchors, flow maps and lists need `pip install pyyaml`.

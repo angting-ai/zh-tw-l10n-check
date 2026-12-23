@@ -103,6 +103,9 @@ for c in m.SIMPLIFIED:
     try: c.encode("cp950"); bad.append(c)
     except UnicodeEncodeError: pass
 if bad: print("FAIL: also Traditional (in CP950):", "".join(bad)); sys.exit(1)
+miss = [c for c in "钥计签败状阈" if c not in m.SIMPLIFIED]
+if miss: print("FAIL: Simplified characters not in the list:", "".join(miss)); sys.exit(1)
+if m.SIMP_WORDS_RE.findall("空回复，請重复") != ["回复", "重复"]: print("FAIL: 复 words"); sys.exit(1)
 PY
 
 if [ "${1:-}" = "--update" ]; then
