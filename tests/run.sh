@@ -17,7 +17,7 @@ fail=0
               "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority maj_ref2_zh-TW.yml" \
               "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority-groups maj_groups.txt" \
               "majdir/new_en.json majdir/new_zh-TW.json --majority majdir" \
-              "sw_en.json sw_zh_TW.json"; do
+              "sw_en.json sw_zh_TW.json" "en.resx zh-Hant.resx"; do
     echo "\$ check.py $args"
     python3 "$CHECK" $args
     echo "exit=$?"

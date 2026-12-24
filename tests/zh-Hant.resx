@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <data name="Open" xml:space="preserve"><value>開啟 {1}(&amp;O)</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>檔案{0}是只讀的，請查看設置。</value></data>
+  <data name="Registry" xml:space="preserve"><value>無法從 COM 登錄取消註冊分析器。</value></data>
+  <data name="Unload" xml:space="preserve"><value>卸載專案</value></data>
+  <data name="Icon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64"><value>AAAB</value></data>
+</root>

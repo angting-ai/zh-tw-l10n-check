@@ -159,6 +159,14 @@ zh-tw-l10n-check: sw_zh_TW.json (json, 6 source keys, 6 translated)
 Summary: 4 error(s), 0 warning(s)  [simplified 4]
 exit=1
 
+$ check.py en.resx zh-Hant.resx
+zh-tw-l10n-check: zh-Hant.resx (resx, 4 source keys, 4 translated)
+  ERROR placeholder  zh-Hant.resx:4  Open — missing {0}; unexpected {1}
+  WARN  term         zh-Hant.resx:5  ReadOnly — 「只讀」→ Taiwan usually: 唯讀
+  WARN  term         zh-Hant.resx:5  ReadOnly — 「設置」→ Taiwan usually: 設定
+Summary: 1 error(s), 2 warning(s)  [placeholder 1, term 2]
+exit=1
+
 $ missing.py export mis_en.json mis_zh_TW.json
 missing.py: 3 missing, 1 target-only keys: old_key
 {

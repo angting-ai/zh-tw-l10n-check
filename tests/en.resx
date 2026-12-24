@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <data name="Open" xml:space="preserve"><value>&amp;Open {0}</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>The file {0} is read-only.</value></data>
+  <data name="Registry" xml:space="preserve"><value>Could not unregister the profiler from the COM registry.</value></data>
+  <data name="Unload" xml:space="preserve"><value>Unload Project</value></data>
+  <data name="Icon" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64"><value>AAAB</value></data>
+  <!-- <data name="Old"><value>gone</value></data> -->
+</root>

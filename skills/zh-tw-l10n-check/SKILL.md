@@ -1,6 +1,6 @@
 ---
 name: zh-tw-l10n-check
-description: Check Traditional Chinese (Taiwan; zh-TW, zh-Hant, zh_TW) translation files before opening or while reviewing a localization PR. Finds broken placeholders, Simplified Chinese characters, Mainland-China wording written in Traditional script (視頻, 默認, 軟件, 服務器…), wording that differs from what the project's existing zh-TW files mostly use (金鑰/密鑰, 共享/共用), untranslated strings, and missing/extra keys in JSON, YAML, Apple .strings/.xcstrings, gettext .po, Android strings.xml and JS/TS locale modules (.ts/.js export default objects). Use when adding or editing zh-TW/zh-Hant strings, reviewing a zh-TW PR, or when a maintainer asks for a Taiwan wording check.
+description: Check Traditional Chinese (Taiwan; zh-TW, zh-Hant, zh_TW) translation files before opening or while reviewing a localization PR. Finds broken placeholders, Simplified Chinese characters, Mainland-China wording written in Traditional script (視頻, 默認, 軟件, 服務器…), wording that differs from what the project's existing zh-TW files mostly use (金鑰/密鑰, 共享/共用), untranslated strings, and missing/extra keys in JSON, YAML, Apple .strings/.xcstrings, gettext .po, Android strings.xml, .NET .resx and JS/TS locale modules (.ts/.js export default objects). Use when adding or editing zh-TW/zh-Hant strings, reviewing a zh-TW PR, or when a maintainer asks for a Taiwan wording check.
 ---
 
 # zh-TW localization check

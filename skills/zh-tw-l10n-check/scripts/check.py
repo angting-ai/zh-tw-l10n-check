@@ -96,13 +96,14 @@ TERMS = {
     "實時": ("即時", W), "卸載": ("解除安裝", W), "在線": ("線上", W), "菜單": ("選單", W),
     "登錄": ("登入", W), "窗口": ("視窗", W), "刷新": ("重新整理", W), "點擊": ("點選／按一下", W),
     "保存": ("儲存", W), "重置": ("重設", W), "獲取": ("取得", W), "運行": ("執行", W),
-    "數據": ("資料", W),
+    "數據": ("資料", W), "只讀": ("唯讀", W), "發送": ("傳送", W),
     # 拷貝, 主頁: from review fixes the checker missed in our own PRs; 接入, 提取: common in converted upstream zh-TW files
     "拷貝": ("複製／副本", W), "主頁": ("首頁", W),
     "接入": ("連接／串接", W), "提取": ("擷取／取得", W),
 }
 # Taiwan phrases that merely contain a flagged term; masked before matching.
 SAFE = ["數據機", "數據用量", "行動數據", "數據漫遊", "數據連線",  # Android / iOS zh-TW system labels
+        "登錄檔", "登錄機碼", "登錄編輯程式", "COM登錄", "COM 登錄", "卸載專案", "卸載測試", "只讀一", "只讀了", "只讀過", "只讀到",  # Windows / Visual Studio zh-TW: registry, unload project
         "文件名稱", "內存在", "在線上", "在線性", "字段落", "兼容並蓄", "推導出",
         "引導出", "誘導出", "引導入", "透視圖", "俯視圖", "剖視圖", "側視圖", "正視圖",
         "其實時", "確實時", "事實時", "真實時", "現實時",
@@ -350,6 +351,20 @@ def load_android(text):
             q = re.search(r'quantity="(\w+)"', it.group(1))
             line = text.count("\n", 0, m.start(3) + it.start()) + 1
             out["%s.%s" % (name.group(1), q.group(1) if q else n)] = (_android_text(it.group(2)), line)
+    return out
+
+def load_resx(text):
+    """.NET .resx: string <data name=...><value>…</value>; entries with a type= or mimetype= attribute are not text."""
+    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    out = {}
+    for m in re.finditer(r"<data\b([^>]*?)(?:/>|>(.*?)</data>)", text, re.S):
+        name = re.search(r'name="([^"]+)"', m.group(1))
+        if not name or m.group(2) is None or re.search(r'\b(type|mimetype)="', m.group(1)):
+            continue
+        v = re.search(r"<value>(.*?)</value>|<value\s*/>", m.group(2), re.S)
+        if not v:
+            continue
+        out[html.unescape(name.group(1))] = (html.unescape(v.group(1) or ""), text.count("\n", 0, m.start()) + 1)
     return out
 
 _PO_ESC = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v", "\\": "\\", '"': '"', "'": "'", "?": "?"}
@@ -629,9 +644,9 @@ def load_js(text):
     return best
 
 EXT = {".json": "json", ".arb": "json", ".yml": "yaml", ".yaml": "yaml", ".strings": "strings",
-       ".xcstrings": "xcstrings", ".po": "po", ".pot": "po", ".xml": "android",
+       ".xcstrings": "xcstrings", ".po": "po", ".pot": "po", ".xml": "android", ".resx": "resx",
        ".ts": "js", ".js": "js", ".mjs": "js", ".cjs": "js"}
-LOADERS = {"json": load_json, "yaml": load_yaml, "strings": load_strings, "android": load_android, "js": load_js}
+LOADERS = {"json": load_json, "yaml": load_yaml, "strings": load_strings, "android": load_android, "js": load_js, "resx": load_resx}
 
 def find_line(lines, key, value):
     """Best-effort line lookup for formats whose parser has no positions."""

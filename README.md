@@ -16,7 +16,7 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **missing / extra keys**. A missing plural `one` key is ignored when `other` exists, because Chinese uses only `other`.
 
 Supported formats: JSON (nested, i18next, Chrome `messages.json`, Flutter `.arb`), YAML (Rails style),
-Apple `.strings` and `.xcstrings`, gettext `.po`, Android `strings.xml`, and JS/TS locale modules
+Apple `.strings` and `.xcstrings`, gettext `.po`, Android `strings.xml`, .NET `.resx`, and JS/TS locale modules
 (`.ts`, `.js`, `.mjs`, `.cjs`).
 
 JS/TS: the script reads the object after `export default` (also `export default defineX({…})`,
