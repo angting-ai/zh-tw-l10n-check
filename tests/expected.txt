@@ -58,7 +58,7 @@ Summary: 1 error(s), 1 warning(s)  [placeholder 1, missing 1]
 exit=1
 
 $ check.py clean_en.json clean_zh_TW.json
-zh-tw-l10n-check: clean_zh_TW.json (json, 21 source keys, 21 translated)
+zh-tw-l10n-check: clean_zh_TW.json (json, 22 source keys, 22 translated)
 Summary: 0 error(s), 0 warning(s)
 exit=0
 

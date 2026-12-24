@@ -19,5 +19,6 @@
   "tenant": "Microsoft tenant",
   "printer": "Open a pull request; the payment goes straight to your account",
   "tabs": "Tap \"Settings\" on the main tab; R&D notes",
-  "keep_file_safe": "Keep the downloaded file safe; it is kept for 30 days."
+  "keep_file_safe": "Keep the downloaded file safe; it is kept for 30 days.",
+  "data_usage": "Track data usage. Turn off mobile data and data roaming abroad."
 }
