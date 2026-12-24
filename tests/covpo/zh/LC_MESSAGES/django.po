@@ -1,0 +1,21 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: tickets/models.py:1
+msgid "Draft"
+msgstr "草稿"
+
+msgctxt "button"
+msgid "Open"
+msgstr "打开"
+
+#, python-format
+msgid "Lost %(count)s accounts"
+msgstr "丢失 %(count)s 个账号"
+
+msgid "Empty in target"
+msgstr "目标里是空的"
+
+#~ msgid "Obsolete"
+#~ msgstr "已废弃"

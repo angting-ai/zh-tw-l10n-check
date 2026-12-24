@@ -351,15 +351,41 @@ def load_android(text):
             out["%s.%s" % (name.group(1), q.group(1) if q else n)] = (_android_text(it.group(2)), line)
     return out
 
-def load_po(text):
+_PO_ESC = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v", "\\": "\\", '"': '"', "'": "'", "?": "?"}
+
+def _po_unquote(q):
+    """Decode a gettext C string literal, including the a, v, octal and hex escapes JSON rejects."""
+    s, out, i = q[1:-1], [], 0
+    while i < len(s):
+        c = s[i]
+        if c != "\\" or i + 1 == len(s):
+            out.append(c); i += 1; continue
+        n = s[i + 1]
+        if n in _PO_ESC:
+            out.append(_PO_ESC[n]); i += 2
+        elif n in "01234567":
+            j = i + 1
+            while j < len(s) and j < i + 4 and s[j] in "01234567":
+                j += 1
+            out.append(chr(int(s[i + 1:j], 8))); i = j
+        elif n == "x":
+            m = re.match(r"[0-9a-fA-F]+", s[i + 2:])
+            out.append(chr(int(m.group(0), 16)) if m else "x"); i += 2 + (len(m.group(0)) if m else 0)
+        else:
+            out.append(n); i += 2
+    return "".join(out)
+
+def load_po(text, skip_fuzzy=False, singular=False):
+    """skip_fuzzy: leave #, fuzzy entries out of the translated dict (msgfmt doesn't compile them).
+    singular: source value is msgid even for plural entries (default: msgid_plural, for placeholder checks)."""
     src, tgt, cur, last = {}, {}, {}, None
 
     def flush():
         if cur.get("msgid"):
             key = (cur["msgctxt"] + " | " if "msgctxt" in cur else "") + cur["msgid"]
-            src[key] = (cur.get("msgid_plural", cur["msgid"]), cur.get("_line"))
+            src[key] = (cur["msgid"] if singular else cur.get("msgid_plural", cur["msgid"]), cur.get("_line"))
             val = cur.get("msgstr", cur.get("msgstr[0]", ""))
-            if val:
+            if val and not (skip_fuzzy and cur.get("_fuzzy")):
                 tgt[key] = (val, cur.get("_line"))
         cur.clear()
 
@@ -370,11 +396,15 @@ def load_po(text):
             last = m.group(1)
             if last == "msgctxt" or (last == "msgid" and "msgid" in cur):
                 flush()
-            cur[last] = json.loads(m.group(2))
+            cur[last] = _po_unquote(m.group(2))
             if last.startswith("msgstr") and "_line" not in cur:
                 cur["_line"] = ln
         elif line.startswith('"') and last:
-            cur[last] += json.loads(line)
+            cur[last] += _po_unquote(line)
+        elif line.startswith("#,") and "fuzzy" in line:
+            if "msgid" in cur:
+                flush(); last = None
+            cur["_fuzzy"] = True
         elif not line:
             flush()
             last = None

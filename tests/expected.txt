@@ -275,6 +275,29 @@ missing.py: skipped locales/en/broken.json: Expecting value: line 1 column 6 (ch
 missing.py: 6 of 11 keys missing in 4 file(s)
 exit=0
 
+$ missing.py export covpo/zh/LC_MESSAGES/django.po covpo/zh_Hant/LC_MESSAGES/django.po
+missing.py: 3 missing, 1 target-only keys: Only in target
+{
+ "button | Open": {
+  "source": "Open",
+  "ref": "打开"
+ },
+ "Lost %(count)s accounts": {
+  "source": "Lost %(count)s accounts",
+  "ref": "丢失 %(count)s 个账号"
+ },
+ "Empty in target": {
+  "source": "Empty in target",
+  "ref": "目标里是空的"
+ }
+}
+exit=0
+
+$ missing.py coverage covpo --source zh --target zh_Hant
+     3 / 4      zh_Hant/LC_MESSAGES/django.po
+missing.py: 3 of 4 keys missing in 1 file(s)
+exit=0
+
 $ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
 siblings.py: 4 changed string(s), 4 sibling(s) still using a replaced word
   WARN  sibling  menu.open — still 「打開」 (changed to 「開啟」 in menu.openNew, next to it): 打開

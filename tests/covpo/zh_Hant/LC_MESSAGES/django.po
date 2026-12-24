@@ -1,0 +1,17 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: tickets/models.py:1
+msgid "Draft"
+msgstr "草稿"
+
+msgid "Empty in target"
+msgstr ""
+
+msgid "Only in target"
+msgstr "只在目標"
+
+#, fuzzy
+msgid "Lost %(count)s accounts"
+msgstr "遺失 %(count)s 個帳號"

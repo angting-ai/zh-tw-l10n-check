@@ -18,6 +18,15 @@
       (Chinese has one plural form); unreadable files are skipped on stderr.
       Use it to pick the next batch; export does the per-file work.
 
+  gettext .po: keys are "msgctxt | msgid". export takes every msgid of SOURCE
+      (an en/ or zh/ catalogue, or a .pot) that TARGET has no msgstr for,
+      including entries TARGET has but left empty or marked "#, fuzzy" (msgfmt
+      skips those); the source text is the (singular) msgid and SOURCE's own
+      non-fuzzy msgstr, if any, becomes "ref". A plural entry counts once. coverage pairs
+      locale/zh/LC_MESSAGES/django.po with locale/zh_Hant/LC_MESSAGES/django.po
+      (--source zh --target zh_Hant). merge does not write .po: insert the
+      entries with your own tool or msgmerge.
+
   missing.py merge SOURCE TARGET done.json > new_target
       done.json is {"key": "translation"} for the keys you translated.
       Writes TARGET again with SOURCE's nesting and key order: existing
@@ -37,17 +46,32 @@ import argparse, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check as C
 
+def is_po(path):
+    return C.EXT.get(os.path.splitext(path)[1].lower()) == "po"
+
+def load_po_pair(path):
+    """gettext: ({key: msgid}, {key: msgstr} for translated entries). key is "msgctxt | msgid"."""
+    s, t = C.load_po(C.read_text(path), skip_fuzzy=True, singular=True)
+    return ({k: v[0] for k, v in s.items()}, {k: v[0] for k, v in t.items()})
+
 def load_any(path):
     fmt = C.EXT.get(os.path.splitext(path)[1].lower())
+    if fmt == "po":            # as a target: only entries that have a translation count
+        return load_po_pair(path)[1]
     if fmt not in C.LOADERS:
         sys.exit("missing.py: cannot read %s (format %s)" % (path, fmt))
     d = C.LOADERS[fmt](C.read_text(path))
     return {k: (v[0] if isinstance(v, (list, tuple)) else v) for k, v in d.items()}
 
 def export(a):
-    src = load_any(a.source)
+    if is_po(a.source):        # source text is the msgid; the source file's own msgstr (e.g. zh) is the hint
+        src, own = load_po_pair(a.source)
+        ref = dict(own)
+    else:
+        src, ref = load_any(a.source), {}
     tgt = load_any(a.target) if os.path.exists(a.target) and C.read_text(a.target).strip() else {}
-    ref = load_any(a.ref) if a.ref else {}
+    if a.ref:
+        ref = load_any(a.ref)
     out = {}
     for k, v in src.items():
         if k not in tgt:
@@ -164,7 +188,7 @@ def pairs(top, src, tgt):
         parts = os.path.relpath(d, top).split(os.sep)
         for f in sorted(files):
             stem, ext = os.path.splitext(f)
-            if C.EXT.get(ext.lower()) not in C.LOADERS:
+            if C.EXT.get(ext.lower()) not in C.LOADERS and C.EXT.get(ext.lower()) != "po":
                 continue
             if stem == src:
                 yield os.path.join(d, f), os.path.join(d, tgt + ext)
@@ -188,13 +212,13 @@ def coverage(a):
     rows, total, keys = [], 0, 0
     for sp, tp in pairs(a.dir, a.source, a.target):
         try:
-            src = load_any(sp)
+            src = load_po_pair(sp)[0] if is_po(sp) else load_any(sp)
             has = os.path.exists(tp) and C.read_text(tp).strip()
             tgt = load_any(tp) if has else {}
         except (Exception, SystemExit) as e:
             print("missing.py: skipped %s: %s" % (os.path.relpath(sp, a.dir), e), file=sys.stderr)
             continue
-        miss = sum(1 for k in src if k not in tgt and not plural_one(k, tgt))
+        miss = sum(1 for k in src if k not in tgt and (is_po(sp) or not plural_one(k, tgt)))
         keys += len(src); total += miss
         if miss:
             note = "" if has else (" (empty)" if os.path.exists(tp) else " (no file)")

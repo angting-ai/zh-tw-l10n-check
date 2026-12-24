@@ -183,6 +183,19 @@ It finds English files named after the locale (`views/budgets/en.yml`) or inside
 (`locales/en/common.json`), pairs each with the zh-TW file at the same place, and counts the keys it lacks
 (a zh-TW file that doesn't exist counts every key). Rails `devise.en.yml` pairs with `devise.zh-TW.yml`; an English plural
 `one` form isn't counted when zh-TW has `other`, since Chinese has one plural form; unreadable files are skipped with a note on stderr.
+
+gettext catalogues work too. Keys are `msgctxt | msgid`; an entry the zh-TW file has but left empty or marked `#, fuzzy` counts as missing
+(msgfmt skips fuzzy entries), and obsolete `#~` entries are ignored. Use whichever catalogue is most up to date as the source (in Django projects
+that is often `zh`, not `en`, whose `msgstr` are empty); its own `msgstr` becomes the `ref` hint:
+
+```bash
+python3 skills/zh-tw-l10n-check/scripts/missing.py coverage apps/i18n/core --source zh --target zh_Hant
+#     57 / 5052   zh_Hant/LC_MESSAGES/django.po
+python3 skills/zh-tw-l10n-check/scripts/missing.py export apps/i18n/core/zh/LC_MESSAGES/django.po \
+    apps/i18n/core/zh_Hant/LC_MESSAGES/django.po > todo.json
+```
+
+`merge` does not write `.po` files; insert the translated entries with your own tool or `msgmerge`.
 Point it at the folder that holds `en/`, not at `en/` itself. `--source` and `--target` change the locale names
 (`--target zh-Hant`, `--target zh_TW`).
 
