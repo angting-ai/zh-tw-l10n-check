@@ -1,5 +1,5 @@
 $ check.py en.json zh_TW.json
-zh-tw-l10n-check: zh_TW.json (json, 19 source keys, 18 translated)
+zh-tw-l10n-check: zh_TW.json (json, 20 source keys, 19 translated)
   WARN  term         zh_TW.json:3  app.title — 「相冊」→ Taiwan usually: 相簿
   ERROR placeholder  zh_TW.json:4  app.welcome — missing {name}; unexpected {nmae}
   WARN  term         zh_TW.json:7  app.save — 「保存」→ Taiwan usually: 儲存
@@ -10,10 +10,11 @@ zh-tw-l10n-check: zh_TW.json (json, 19 source keys, 18 translated)
   WARN  untranslated zh_TW.json:14  app.privacy — identical to source: 'Learn more about privacy'
   WARN  term         zh_TW.json:15  app.users — 「用戶」→ Taiwan usually: 使用者
   WARN  punct        zh_TW.json:17  app.confirm — ASCII '?' between Chinese characters; use full-width ，；：！？
+  WARN  doubled      zh_TW.json:22  doubledChar — 「新新增」: doubled character? usually 「新增」
   WARN  missing      zh_TW.json  app.new_feature — not translated (missing in zh_TW.json)
   WARN  extra        zh_TW.json:19  app.old_label — key not in source (stale or misspelled?)
   WARN  tone         zh_TW.json:18  app.retry — mixed 您 (2 strings) and 你 (1); 你 used in: app.retry
-Summary: 5 error(s), 8 warning(s)  [term 5, placeholder 2, simplified 1, untranslated 1, punct 1, missing 1, extra 1, tone 1]
+Summary: 5 error(s), 9 warning(s)  [term 5, placeholder 2, simplified 1, untranslated 1, punct 1, doubled 1, missing 1, extra 1, tone 1]
 exit=1
 
 $ check.py en.yml zh-TW.yml

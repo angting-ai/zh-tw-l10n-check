@@ -18,5 +18,6 @@
     "retry": "你可以稍後再試。",
     "old_label": "舊的字串"
   },
-  "files_other": "{{count}} 個檔案"
+  "files_other": "{{count}} 個檔案",
+  "doubledChar": "重新產生會覆寫新新增的區塊。"
 }

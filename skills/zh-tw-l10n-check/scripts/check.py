@@ -717,6 +717,8 @@ def check(src, tgt, tgt_lines, tgt_name):
                 "or ，" % m.group(1))
         if QUOTE_RE.search(trest) and not re.search(r'\{"|\["|": "', trest):
             add(W, "punct", key, "ASCII \"…\" around Chinese text; Taiwan usually uses 「…」")
+        for m in dict.fromkeys(DOUBLE_RE.findall(trest)):
+            add(W, "doubled", key, "「%s」: doubled character? usually 「%s」" % (m, m[1:]))
         if AMP_RE.search(trest):
             add(W, "punct", key, "'&' between Chinese words; use 與 or 和")
         (nin if "您" in val else you if "你" in val else []).append(key)
@@ -735,6 +737,15 @@ def check(src, tgt, tgt_lines, tgt_name):
         add(W, "tone", minority[0], "mixed 您 (%d strings) and 你 (%d); %s used in: %s"
             % (len(nin), len(you), word, ", ".join(minority[:5]) + (" …" if len(minority) > 5 else "")))
     return issues
+
+# Doubled first character left behind by a word swap or a typo: 新新增, 檢檢視.
+# Only words whose first character is rarely doubled in front of them; a few need a look-behind
+# (重新新增, 全新新增, 預設設定, 假設設定 are fine). Not 上傳 (在資產上上傳), 檔案 (設定檔檔案), 使用者 (即使使用者).
+DOUBLE_WORDS = ("新增 設定 儲存 建立 刪除 檢視 編輯 搜尋 取消 確認 選取 下載 登入 登出 開啟 關閉 傳送 "
+                "複製 移除 重設 匯入 匯出 執行 顯示 更新 啟用 停用 套用 連線").split()
+DOUBLE_NOT_AFTER = {"新增": "重全最嶄", "設定": "預假架建陳擺重", "更新": "變", "顯示": "明"}
+DOUBLE_RE = re.compile("|".join(("(?<![%s])" % DOUBLE_NOT_AFTER[w] if w in DOUBLE_NOT_AFTER else "") + w[0] + w
+                                for w in DOUBLE_WORDS))
 
 TRAIL = r"[\s.\u2026:!?\u3002\uff1a\uff01\uff1f\uff0e]+$"   # . … : ! ? 。 ： ！ ？ ．
 

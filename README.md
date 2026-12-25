@@ -7,6 +7,7 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **placeholder mismatches**: `{name}`, `{{name}}`, `%{name}`, `%s %d %@ %1$s`, `%(name)s`, `$NAME$`, ICU arguments and HTML tags
 - **Simplified Chinese characters** in a Traditional file
 - **Mainland-China wording** in Traditional script, with the Taiwan alternative (視頻→影片, 默認→預設, 軟件→軟體, 服務器→伺服器 …)
+- **doubled** first characters left by a word swap or typo (新新增, 檢檢視; 重新新增 and 預設設定 are not flagged)
 - **untranslated** strings, ASCII punctuation and spaced dashes (` — ` ` – ` ` - `) in Chinese sentences, mixed 您／你
 - **glossary** (`--glossary FILE`): the project's word list, one `agent = 代理, 代理程式 ! 代理人` per line (expected terms ! words to avoid); warns when the English word is there but none of the terms is, or a word to avoid is used. See SKILL.md for the matching rules
   A ready-made list for .NET, Windows and Visual Studio projects is in [`glossaries/microsoft-zh-tw.txt`](glossaries/microsoft-zh-tw.txt) (component → 元件, read-only → 唯讀, breakpoint → 中斷點…). A word to avoid that is part of an expected term (斷點 in 中斷點) is not flagged.
@@ -252,7 +253,7 @@ zh-tw-l10n-check: zh_TW.json (json, 19 source keys, 18 translated)
   WARN  punct        zh_TW.json:17  app.confirm — ASCII '?' between Chinese characters; use full-width ，；：！？
   WARN  missing      zh_TW.json  app.new_feature — not translated (missing in zh_TW.json)
   ...
-Summary: 5 error(s), 8 warning(s)  [term 5, placeholder 2, simplified 1, untranslated 1, punct 1, missing 1, extra 1, tone 1]
+Summary: 5 error(s), 9 warning(s)  [term 5, placeholder 2, simplified 1, untranslated 1, punct 1, doubled 1, missing 1, extra 1, tone 1]
 ```
 
 The full output for every fixture is in [`tests/expected.txt`](tests/expected.txt). Run `tests/run.sh` to check it.
