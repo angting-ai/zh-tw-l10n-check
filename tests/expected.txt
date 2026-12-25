@@ -331,6 +331,26 @@ $ missing.py coverage covpo --source zh --target zh_Hant
 missing.py: 3 of 4 keys missing in 1 file(s)
 exit=0
 
+$ po_apply.py poapply_zh_TW.po poapply_fixes.json
+#: a.py:1
+msgid "Send"
+msgstr "傳送"
+
+#: a.py:2
+msgctxt "menu"
+msgid "Allow SSH client<br/>Show the SSH client launch method"
+msgstr ""
+"允許透過 SSH 用戶端連接<br/>如果啟用，Luna 介"
+"面將顯示 SSH 用戶端啟動方法"
+
+#: a.py:3
+msgid "Refresh"
+msgstr "刷新"
+po_apply.py: changed 2; skipped 1; not found 1
+  skipped Refresh: msgstr is not 'old' any more
+  not found Gone
+exit=1
+
 $ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
 siblings.py: 4 changed string(s), 4 sibling(s) still using a replaced word
   WARN  sibling  menu.open — still 「打開」 (changed to 「開啟」 in menu.openNew, next to it): 打開

@@ -1,0 +1,7 @@
+[
+ {"msgid": "Send", "ctx": null, "old": "發送", "new": "傳送"},
+ {"msgid": "Allow SSH client<br/>Show the SSH client launch method", "ctx": "menu", "old": "允許透過 SSH 客戶端連接<br/>如果啟用，Luna 界面將顯示 SSH 客戶端啟動方法", "new": "允許透過 SSH 用戶端連接<br/>如果啟用，Luna 介面將顯示 SSH 用戶端啟動方法"},
+ {"msgid": "Refresh", "ctx": null, "old": "重新整理", "new": "重新整理頁面"},
+ {"msgid": "Gone", "ctx": null, "old": "x", "new": "y"},
+ {"msgid": "Refresh", "ctx": "x", "old": "a", "new": "a", "drop": true}
+]

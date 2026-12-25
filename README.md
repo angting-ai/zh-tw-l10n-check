@@ -168,6 +168,20 @@ it gave 1, 2 and 1 warnings. All four were harmless (當前頁面, 請稍等片�
 can be wrong on short labels, so read each hit. It doesn't judge whether a replacement fits the context
 (連接 for a SQL join or 連接埠 for a port still need a reviewer).
 
+## Applying reviewed fixes to a .po file without re-wrapping it (`po_apply.py`)
+
+Saving a .po with a library re-wraps every long msgstr, so a wording fix of 150 strings becomes a diff of thousands of lines.
+`po_apply.py` edits only the replaced words inside the msgstr lines; msgids, comments, flags and line wrapping stay byte-identical,
+and each changed entry is parsed again and compared with the intended text. Fixes are a JSON list of
+`{"msgid", "ctx", "old", "new"}` (`"drop": true` rows are skipped); an entry whose msgstr is no longer `old` is reported, not overwritten.
+
+```sh
+python3 skills/zh-tw-l10n-check/scripts/po_apply.py django.po fixes.json > django.new.po   # or --in-place
+# po_apply.py: changed 153; skipped 0; not found 0
+```
+
+Used for JumpServer's core `django.po` (153 strings, diff +153 −153).
+
 ## Filling in missing strings (`missing.py`)
 
 To see where the gaps are across a whole project first, point `coverage` at the locales folder:

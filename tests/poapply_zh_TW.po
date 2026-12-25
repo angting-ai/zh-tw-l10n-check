@@ -1,0 +1,14 @@
+#: a.py:1
+msgid "Send"
+msgstr "發送"
+
+#: a.py:2
+msgctxt "menu"
+msgid "Allow SSH client<br/>Show the SSH client launch method"
+msgstr ""
+"允許透過 SSH 客戶端連接<br/>如果啟用，Luna 界"
+"面將顯示 SSH 客戶端啟動方法"
+
+#: a.py:3
+msgid "Refresh"
+msgstr "刷新"

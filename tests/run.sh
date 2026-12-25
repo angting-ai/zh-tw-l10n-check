@@ -41,6 +41,12 @@ fail=0
   done
 } >> "$out"
 {
+  echo "\$ po_apply.py poapply_zh_TW.po poapply_fixes.json"
+  python3 ../skills/zh-tw-l10n-check/scripts/po_apply.py poapply_zh_TW.po poapply_fixes.json 2>&1
+  echo "exit=$?"
+  echo
+} >> "$out"
+{
   echo "\$ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json"
   python3 ../skills/zh-tw-l10n-check/scripts/siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
   echo "exit=$?"
