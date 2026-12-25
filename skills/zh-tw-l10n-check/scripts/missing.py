@@ -37,7 +37,8 @@
       A missing or empty TARGET starts from nothing. Write to a new file:
       redirecting onto TARGET itself empties it before it is read.
       YAML output is re-serialised by PyYAML, so quoting of existing lines can
-      change; JSON output keeps 2-space indent unless --indent is given.
+      change (with --keep-target-order, one-line values that didn't change are
+      written back as TARGET had them); JSON keeps 2-space indent unless --indent.
       --keep-target-order keeps TARGET's own order and extra keys and puts each
       new key after its previous SOURCE sibling: use it when the project's file
       isn't in SOURCE order and you want the smallest diff.
@@ -179,8 +180,44 @@ def merge(a):
         sys.stdout.write(json.dumps(tree, ensure_ascii=False, indent=a.indent) + "\n")
     else:
         import yaml
-        sys.stdout.write("---\n" + yaml.dump(tree, allow_unicode=True, sort_keys=False, width=1000))
+        out = "---\n" + yaml.dump(tree, allow_unicode=True, sort_keys=False, width=1000)
+        if a.keep_target_order and ttree is not None:
+            out = keep_lines(C.read_text(a.target), out)
+        sys.stdout.write(out)
     return 1 if unused else 0
+
+def keep_lines(orig, out):
+    """--keep-target-order on YAML: PyYAML re-quotes some existing lines ("·" -> '·', "a，b" -> a，b).
+    Put back TARGET's own text for every one-line `key: value` whose value is unchanged, so the diff
+    shows only the new keys."""
+    import difflib, yaml
+    def kv(line):
+        m = re.match(r"^(\s*)([^\s#][^:]*):\s+(\S.*)$", line)
+        if not m:
+            return None
+        try:
+            v = yaml.safe_load(m.group(3))
+        except yaml.YAMLError:
+            return None
+        return (m.group(1), m.group(2).strip("'\"")), v
+    o, n = orig.split("\n"), out.split("\n")
+    res = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, o, n, autojunk=False).get_opcodes():
+        seg = n[j1:j2]
+        if tag == "replace":
+            olds = {}
+            for line in o[i1:i2]:
+                p = kv(line)
+                if p:
+                    olds.setdefault(p[0], []).append((p[1], line))
+            for x, line in enumerate(seg):
+                p = kv(line)
+                for v, ol in olds.get(p[0], []) if p else []:
+                    if v == p[1] and type(v) is type(p[1]):
+                        seg[x] = ol
+                        break
+        res += seg
+    return "\n".join(res)
 
 def pairs(top, src, tgt):
     for d, dirs, files in os.walk(top):

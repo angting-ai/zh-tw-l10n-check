@@ -294,6 +294,19 @@ missing.py: filled 4, still missing 0, dropped 2, unused translations 0
 }
 exit=0
 
+$ missing.py merge mis3_en.yml mis3_zh-TW.yml mis_done_yml.json --keep-target-order
+missing.py: filled 2, still missing 0, dropped 0, unused translations 0
+---
+zh-TW:
+  bills:
+    title: 帳單
+    detail:
+      next: "下次付款"
+      sep: "·"
+      around: '%{date} 左右'
+    stale: 舊的
+exit=0
+
 $ missing.py coverage cov
 missing.py: skipped locales/en/broken.json: Expecting value: line 1 column 6 (char 5)
      2 / 3      views/a/zh-TW.yml
