@@ -171,6 +171,24 @@ zh-tw-l10n-check: zh-Hant.resx (resx, 4 source keys, 4 translated)
 Summary: 1 error(s), 2 warning(s)  [placeholder 1, term 2]
 exit=1
 
+$ check.py nt_en.json nt_zh_TW.json --no-consistency
+zh-tw-l10n-check: nt_zh_TW.json (json, 20 source keys, 20 translated)
+  ERROR term         nt_zh_TW.json:2  a — 「端口」→ Taiwan usually: 連接埠
+  ERROR term         nt_zh_TW.json:3  b — 「攝像頭」→ Taiwan usually: 攝影機／相機
+  ERROR term         nt_zh_TW.json:4  c — 「異步」→ Taiwan usually: 非同步
+  ERROR term         nt_zh_TW.json:5  d — 「字符串」→ Taiwan usually: 字串
+  ERROR term         nt_zh_TW.json:6  e — 「重命名」→ Taiwan usually: 重新命名
+  WARN  term         nt_zh_TW.json:7  f — 「操作系統」→ Taiwan usually: 作業系統
+  ERROR term         nt_zh_TW.json:8  g — 「全屏」→ Taiwan usually: 全螢幕
+  ERROR term         nt_zh_TW.json:9  h — 「模塊」→ Taiwan usually: 模組
+  WARN  term         nt_zh_TW.json:10  i — 「遠程」→ Taiwan usually: 遠端
+  WARN  term         nt_zh_TW.json:11  j — 「客戶端」→ Taiwan usually: 用戶端
+  WARN  term         nt_zh_TW.json:12  k — 「回調」→ Taiwan usually: 回呼
+  WARN  term         nt_zh_TW.json:21  s9 — 「遠程」→ Taiwan usually: 遠端
+  WARN  term         nt_zh_TW.json:21  s9 — 「導入」→ Taiwan usually: 匯入
+Summary: 7 error(s), 6 warning(s)  [term 13]
+exit=1
+
 $ missing.py export mis_en.json mis_zh_TW.json
 missing.py: 3 missing, 1 target-only keys: old_key
 {
