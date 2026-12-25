@@ -42,8 +42,9 @@ fail=0
 } >> "$out"
 {
   echo "\$ po_apply.py poapply_zh_TW.po poapply_fixes.json"
-  python3 ../skills/zh-tw-l10n-check/scripts/po_apply.py poapply_zh_TW.po poapply_fixes.json 2>&1
-  echo "exit=$?"
+  # stdout and stderr go to separate files: piped together their order differs between machines
+  python3 ../skills/zh-tw-l10n-check/scripts/po_apply.py poapply_zh_TW.po poapply_fixes.json >"$out.po" 2>"$out.e"
+  echo "exit=$?"; cat "$out.po" "$out.e"; rm -f "$out.po" "$out.e"
   echo
 } >> "$out"
 {

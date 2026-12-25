@@ -332,6 +332,7 @@ missing.py: 3 of 4 keys missing in 1 file(s)
 exit=0
 
 $ po_apply.py poapply_zh_TW.po poapply_fixes.json
+exit=1
 #: a.py:1
 msgid "Send"
 msgstr "傳送"
@@ -346,10 +347,18 @@ msgstr ""
 #: a.py:3
 msgid "Refresh"
 msgstr "刷新"
-po_apply.py: changed 2; skipped 1; not found 1
+
+msgid "Say hi"
+msgstr "說「您好」吧"
+
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d 個文件"
+msgstr[1] "%d 個文件"
+po_apply.py: changed 3; skipped 2; not found 1
   skipped Refresh: msgstr is not 'old' any more
+  skipped %d item: plural entry (msgstr[1..]) not supported
   not found Gone
-exit=1
 
 $ siblings.py sib_old_zh-TW.json sib_new_zh-TW.json
 siblings.py: 4 changed string(s), 4 sibling(s) still using a replaced word

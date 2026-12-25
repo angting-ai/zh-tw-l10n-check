@@ -12,3 +12,11 @@ msgstr ""
 #: a.py:3
 msgid "Refresh"
 msgstr "刷新"
+
+msgid "Say hi"
+msgstr "說 \"嗨\" 吧"
+
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d 個文件"
+msgstr[1] "%d 個文件"
