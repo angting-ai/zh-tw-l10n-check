@@ -9,6 +9,7 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **Mainland-China wording** in Traditional script, with the Taiwan alternative (視頻→影片, 默認→預設, 軟件→軟體, 服務器→伺服器 …)
 - **untranslated** strings, ASCII punctuation and spaced dashes (` — ` ` – ` ` - `) in Chinese sentences, mixed 您／你
 - **glossary** (`--glossary FILE`): the project's word list, one `agent = 代理, 代理程式 ! 代理人` per line (expected terms ! words to avoid); warns when the English word is there but none of the terms is, or a word to avoid is used. See SKILL.md for the matching rules
+  A ready-made list for .NET, Windows and Visual Studio projects is in [`glossaries/microsoft-zh-tw.txt`](glossaries/microsoft-zh-tw.txt) (component → 元件, read-only → 唯讀, breakpoint → 中斷點…). A word to avoid that is part of an expected term (斷點 in 中斷點) is not flagged.
 - **consistency**: the same short English label translated two ways, in one file or across several (`--also SOURCE TARGET`, repeatable); useful when a big file is split between translators. Same word, two roles (a button and a status) can be fine; `--no-consistency` turns it off
 - **majority wording** (`--majority REFERENCE`, repeatable): when a project already has zh-TW files, counts which of two
   normal Taiwan wordings it uses (金鑰／密鑰, 共享／共用, 供應商／提供者, 執行個體／實例, 排程／時間表, 輕觸／點選 …) and warns

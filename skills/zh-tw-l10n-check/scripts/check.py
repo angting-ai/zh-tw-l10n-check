@@ -799,7 +799,10 @@ def glossary_check(src, tgt, rules, tgt_lines):
         for rx, en, want, avoid in rules:
             if not rx.search(text):
                 continue
-            bad = [w for w in avoid if w in val]
+            rest = val
+            for w in sorted(want, key=len, reverse=True):   # 中斷點 contains 斷點: the right term must not count as the avoided one
+                rest = rest.replace(w, "\u3000")
+            bad = [w for w in avoid if w in rest]
             if bad:
                 msg = "「%s」 for 「%s」; glossary says %s" % ("」「".join(bad), en, "、".join("「%s」" % w for w in want) or "avoid it")
             elif want and not any(w in val for w in want):

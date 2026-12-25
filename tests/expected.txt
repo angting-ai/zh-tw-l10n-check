@@ -90,13 +90,12 @@ Summary: 0 error(s), 0 warning(s)
 exit=0
 
 $ check.py gl_en.json gl_zh_TW.json --glossary glossary.txt
-zh-tw-l10n-check: gl_zh_TW.json (json, 9 source keys, 9 translated)
-  WARN  glossary     gl_zh_TW.json:1  a — 「代理人」 for 「agent」; glossary says 「代理」
-  WARN  glossary     gl_zh_TW.json:1  b — 「board」 without 「看板」 (glossary)
-  WARN  glossary     gl_zh_TW.json:2  f — 「函式庫」 for 「library」; glossary says 「資源庫」
-  WARN  glossary     gl_zh_TW.json:2  g — 「拉取請求」 for 「pull request」; glossary says 「Pull Request」
-  WARN  glossary     gl_zh_TW.json:2  h — 「代理人」 for 「agent」; glossary says 「代理」
-Summary: 0 error(s), 5 warning(s)  [glossary 5]
+zh-tw-l10n-check: gl_zh_TW.json (json, 11 source keys, 11 translated)
+  WARN  glossary     gl_zh_TW.json:3  b — 「board」 without 「看板」 (glossary)
+  WARN  glossary     gl_zh_TW.json:7  f — 「函式庫」 for 「library」; glossary says 「資源庫」
+  WARN  glossary     gl_zh_TW.json:8  g — 「拉取請求」 for 「pull request」; glossary says 「Pull Request」
+  WARN  glossary     gl_zh_TW.json:12  bp_bad — 「斷點」 for 「breakpoint」; glossary says 「中斷點」
+Summary: 0 error(s), 4 warning(s)  [glossary 4]
 exit=0
 
 $ check.py en.ts zh-TW.ts

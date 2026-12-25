@@ -1,0 +1,36 @@
+# Microsoft / Windows / Visual Studio terms in Traditional Chinese (Taiwan), for .NET and Windows apps.
+# Use: check.py en.resx zh-Hant.resx --glossary glossaries/microsoft-zh-tw.txt
+# English = expected Chinese (any one) ! words to avoid. Most rules here only flag the avoided words (the Taiwan term is in the comment),
+# because a correct translation often rephrases (Run without debugging → 啟動但不偵錯).
+# Added 2026-12-25 from the OpenDevelop and PatchLight reviews.
+component = 元件 ! 組件
+assembly = 組件 ! 程序集
+read-only = ! 只讀   # Taiwan: 唯讀
+breakpoint = 中斷點 ! 斷點   # keep 中斷點 before ! so it is not read as 斷點
+debugger = ! 調試器   # Taiwan: 偵錯工具, 偵錯器
+debug = ! 調試   # Taiwan: 偵錯
+variable = ! 變量   # Taiwan: 變數
+function = ! 函數   # Taiwan: 函式
+string = ! 字符串   # Taiwan: 字串
+character = ! 字符串   # Taiwan: 字元, 字符
+array = ! 數組   # Taiwan: 陣列
+thread = ! 線程   # Taiwan: 執行緒
+macro = ! 宏   # Taiwan: 巨集
+repository = ! 倉庫   # Taiwan: 存放庫
+folder = ! 文件夾   # Taiwan: 資料夾
+registry = ! 註冊表   # Taiwan: 登錄
+uninstall = ! 卸載   # Taiwan: 解除安裝
+undo = ! 撤銷   # Taiwan: 復原
+toolbar = ! 工具欄   # Taiwan: 工具列
+status bar = ! 狀態欄   # Taiwan: 狀態列
+menu = ! 菜單
+cursor = ! 光標   # Taiwan: 游標
+clipboard = ! 剪貼板   # Taiwan: 剪貼簿
+default = ! 默認
+settings = ! 設置
+plug-in = ! 插件
+plugin = ! 插件
+add-in = 增益集 ! 插件
+project = ! 項目
+template = ! 模板   # Taiwan: 範本
+send = ! 發送
