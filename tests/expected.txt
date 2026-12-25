@@ -172,7 +172,7 @@ Summary: 1 error(s), 2 warning(s)  [placeholder 1, term 2]
 exit=1
 
 $ check.py nt_en.json nt_zh_TW.json --no-consistency
-zh-tw-l10n-check: nt_zh_TW.json (json, 21 source keys, 21 translated)
+zh-tw-l10n-check: nt_zh_TW.json (json, 25 source keys, 25 translated)
   ERROR term         nt_zh_TW.json:2  a — 「端口」→ Taiwan usually: 連接埠
   ERROR term         nt_zh_TW.json:3  b — 「攝像頭」→ Taiwan usually: 攝影機／相機
   ERROR term         nt_zh_TW.json:4  c — 「異步」→ Taiwan usually: 非同步
@@ -186,7 +186,10 @@ zh-tw-l10n-check: nt_zh_TW.json (json, 21 source keys, 21 translated)
   WARN  term         nt_zh_TW.json:12  k — 「回調」→ Taiwan usually: 回呼
   WARN  term         nt_zh_TW.json:21  s9 — 「遠程」→ Taiwan usually: 遠端
   WARN  term         nt_zh_TW.json:21  s9 — 「導入」→ Taiwan usually: 匯入
-Summary: 7 error(s), 6 warning(s)  [term 13]
+  ERROR term         nt_zh_TW.json:23  s11 — 「啓」→ Taiwan usually: 啟
+  ERROR term         nt_zh_TW.json:24  s12 — 「游戲」→ Taiwan usually: 遊戲
+  WARN  term         nt_zh_TW.json:25  s13 — 「優先級」→ Taiwan usually: 優先順序／優先權
+Summary: 9 error(s), 7 warning(s)  [term 16]
 exit=1
 
 $ missing.py export mis_en.json mis_zh_TW.json
