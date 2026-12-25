@@ -748,7 +748,8 @@ def consistency(pairs):
                     if (i, key) not in [(j, k) for j, k, _ in locs]:
                         locs.append((i, key, line or find_line(lines, key, val)))
     issues = []
-    for (n, _), ways in sorted(seen.items()):
+    # msgctxt is None for most .po entries and a string for some: sort None as "" (JumpServer django.po crashed here)
+    for (n, _), ways in sorted(seen.items(), key=lambda kv: (kv[0][0], kv[0][1] or "")):
         if len(ways) < 2 or not any(j == 0 for locs in ways.values() for j, _, _ in locs):
             continue
         order = sorted(ways.items(), key=lambda kv: -len(kv[1]))

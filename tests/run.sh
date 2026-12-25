@@ -11,7 +11,7 @@ fail=0
               "en.xml zh-rTW.xml" "zh_TW.po" "Localizable.xcstrings" \
               "clean_en.json clean_zh_TW.json" "keys_zh_TW.json --keys-as-source --context-sep |" \
               "cons_en.json cons_zh_TW.json --also cons2_en.json cons2_zh_TW.json" \
-              "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po" \
+              "ctx_keys_zh_TW.json --keys-as-source --context-sep |" "ctx_zh_TW.po" "ctxmix_zh_TW.po" \
               "gl_en.json gl_zh_TW.json --glossary glossary.txt" "en.ts zh-TW.ts" "en_wrap.ts zh-TW_wrap.ts" \
               "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json" \
               "maj_en.json maj_zh_TW.json --majority maj_ref_zh_TW.json --majority maj_ref2_zh-TW.yml" \

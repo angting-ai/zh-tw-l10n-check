@@ -1,0 +1,13 @@
+msgid "Open"
+msgstr "開啟"
+
+msgctxt "status"
+msgid "Open"
+msgstr "未解決"
+
+msgid "Close"
+msgstr "關閉"
+
+msgctxt "button"
+msgid "Close"
+msgstr "關掉"

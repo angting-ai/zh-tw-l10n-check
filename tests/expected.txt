@@ -89,6 +89,11 @@ zh-tw-l10n-check: ctx_zh_TW.po (po, 2 source keys, 2 translated)
 Summary: 0 error(s), 0 warning(s)
 exit=0
 
+$ check.py ctxmix_zh_TW.po
+zh-tw-l10n-check: ctxmix_zh_TW.po (po, 4 source keys, 4 translated)
+Summary: 0 error(s), 0 warning(s)
+exit=0
+
 $ check.py gl_en.json gl_zh_TW.json --glossary glossary.txt
 zh-tw-l10n-check: gl_zh_TW.json (json, 11 source keys, 11 translated)
   WARN  glossary     gl_zh_TW.json:3  b — 「board」 without 「看板」 (glossary)
