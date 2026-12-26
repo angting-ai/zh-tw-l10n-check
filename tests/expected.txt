@@ -205,6 +205,25 @@ zh-tw-l10n-check: t2_zh_TW.json (json, 7 source keys, 7 translated)
 Summary: 1 error(s), 4 warning(s)  [term 5]
 exit=1
 
+$ check.py cv_en.json cv_zh_TW.json
+zh-tw-l10n-check: cv_zh_TW.json (json, 40 source keys, 40 translated)
+  WARN  code-value   cv_zh_TW.json:2  hint — source lists values a program may parse (Dividend, Interest, Fee, Buy, Sell), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:4  quoted — source lists values a program may parse (strict, lenient), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:30  adv_tp_csv — source lists values a program may parse (Buy, Sell, Dividend), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:31  adv_tp_yes — source lists values a program may parse (yes), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:32  adv_tp_theme — source lists values a program may parse (auto, light, dark), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:33  adv_tp_mode — source lists values a program may parse (mode, strict), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:34  adv_tp_partial — source lists values a program may parse (Interest, Fee), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:35  adv_tp_curly — source lists values a program may parse (draft, published), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:36  adv_tp_allcaps — source lists values a program may parse (BUY, SELL), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:37  adv_tp_two — source lists values a program may parse (Buy, Sell), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:38  adv_tp_titlehdr — source lists values a program may parse (Buy, Sell, Dividend), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:39  adv_tp_substr — source lists values a program may parse (on), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:40  adv_tp_mime — source lists values a program may parse (application/json), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+  WARN  code-value   cv_zh_TW.json:41  rows — source lists values a program may parse (Dividend, Interest, Fee), not kept in English. If they are typed or matched, keep them, e.g. Buy（買入）
+Summary: 0 error(s), 14 warning(s)  [code-value 14]
+exit=0
+
 $ missing.py export mis_en.json mis_zh_TW.json
 missing.py: 3 missing, 1 target-only keys: old_key
 {

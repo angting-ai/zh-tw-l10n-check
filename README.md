@@ -8,6 +8,7 @@ Python script with no dependencies that compares the zh-TW file with the source 
 - **Simplified Chinese characters** in a Traditional file
 - **Mainland-China wording** in Traditional script, with the Taiwan alternative (視頻→影片, 默認→預設, 軟件→軟體, 服務器→伺服器 …)
 - **doubled** first characters left by a word swap or typo (新新增, 檢檢視; 重新新增 and 預設設定 are not flagged)
+- **code-value**: values the app parses (`backticked` names, "Buy, Sell or Dividend" in a sentence about columns or rows) translated away instead of kept in English
 - **untranslated** strings, ASCII punctuation and spaced dashes (` — ` ` – ` ` - `) in Chinese sentences, mixed 您／你
 - **glossary** (`--glossary FILE`): the project's word list, one `agent = 代理, 代理程式 ! 代理人` per line (expected terms ! words to avoid); warns when the English word is there but none of the terms is, or a word to avoid is used. See SKILL.md for the matching rules
   A ready-made list for .NET, Windows and Visual Studio projects is in [`glossaries/microsoft-zh-tw.txt`](glossaries/microsoft-zh-tw.txt) (component → 元件, read-only → 唯讀, breakpoint → 中斷點…). A word to avoid that is part of an expected term (斷點 in 中斷點) is not flagged.

@@ -111,7 +111,8 @@ TERMS = {
     "導航": ("導覽（GPS 導航除外）", W), "擴展": ("擴充／延伸", W),
 }
 # Taiwan phrases that merely contain a flagged term; masked before matching.
-SAFE = ["數據機", "數據用量", "行動數據", "數據漫遊", "數據連線",  # Android / iOS zh-TW system labels
+SAFE = ["前視圖", "後視圖", "左視圖", "右視圖", "仰視圖", "等角視圖", "三視圖", "3D 視圖",  # drafting views (Taiwan CAD/CAM)
+        "數據機", "數據用量", "行動數據", "數據漫遊", "數據連線",  # Android / iOS zh-TW system labels
         "登錄檔", "登錄機碼", "登錄編輯程式", "COM登錄", "COM 登錄", "卸載專案", "卸載測試", "只讀一", "只讀了", "只讀過", "只讀到",  # Windows / Visual Studio zh-TW: registry, unload project
         "文件名稱", "內存在", "在線上", "在線性", "字段落", "兼容並蓄", "推導出",
         "引導出", "誘導出", "引導入", "檢視圖", "游戲水", "游戲耍", "透視圖", "俯視圖", "剖視圖", "側視圖", "正視圖",
@@ -725,6 +726,12 @@ def check(src, tgt, tgt_lines, tgt_name):
             add(W, "doubled", key, "「%s」: doubled character? usually 「%s」" % (m, m[1:]))
         if AMP_RE.search(trest):
             add(W, "punct", key, "'&' between Chinese words; use 與 or 和")
+        # Values a program parses (CSV labels, option values) must stay in English (Sure #6871: the hint
+        # translated Dividend/Buy, but the importer only accepts the English words).
+        lost = [w for w in code_values(sval) if not code_kept(w, val)]
+        if lost:
+            add(W, "code-value", key, "source lists values a program may parse (%s), not kept in English. "
+                "If they are typed or matched, keep them, e.g. Buy（買入）" % ", ".join(lost[:6]))
         (nin if "您" in val else you if "你" in val else []).append(key)
 
     for key in src:
@@ -741,6 +748,29 @@ def check(src, tgt, tgt_lines, tgt_name):
         add(W, "tone", minority[0], "mixed 您 (%d strings) and 你 (%d); %s used in: %s"
             % (len(nin), len(you), word, ", ".join(minority[:5]) + (" …" if len(minority) > 5 else "")))
     return issues
+
+# Code-like values in the source (Sure #6871: a CSV hint translated Dividend / Buy, which the
+# importer only accepts in English). `backticked` identifiers always count. Quoted lowercase values
+# and lists of Capitalized or UPPERCASE words ("Buy, Sell or Dividend") count only when the sentence
+# talks about data: columns, values, rows, labels, "must be", "one of", CSV, headers.
+# The adversarial set behind this (cities, weekdays, menu paths, colours, "not" for emphasis) is in
+# tests/cv_en.json.
+CODE_CTX_RE = re.compile(r"\b(columns?|fields?|values?|accepts?|accepted|must be|one of|type|csv|headers?|rows?|labels?|"
+                         r"set\b.*\bto)\b", re.I)
+CODE_TICK_RE = re.compile(r"`([A-Za-z_][\w./-]*)`")
+CODE_QUOTED_RE = re.compile(r"`([A-Za-z_][\w./-]*)`|(?<![\w])[\"'\u201c\u2018]([a-z_][\w./-]*)[\"'\u201d\u2019](?![\w])")
+CAP_LIST_RE = re.compile(r"\b[A-Z][A-Za-z]+(?:(?:, | or | and |, or |, and )[A-Z][A-Za-z]+)+\b")
+
+def code_values(s):
+    if not CODE_CTX_RE.search(s):
+        return list(dict.fromkeys(CODE_TICK_RE.findall(s)))
+    vals = [a or b for a, b in CODE_QUOTED_RE.findall(s)]
+    for m in CAP_LIST_RE.finditer(s):
+        vals += re.findall(r"[A-Z][A-Za-z]+", m.group(0))
+    return list(dict.fromkeys(vals))
+
+def code_kept(word, val):
+    return re.search(r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(word), val) is not None
 
 # Doubled first character left behind by a word swap or a typo: 新新增, 檢檢視.
 # Only words whose first character is rarely doubled in front of them; a few need a look-behind
