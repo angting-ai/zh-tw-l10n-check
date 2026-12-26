@@ -1,0 +1,5 @@
+# category	key	text in message	reason
+term	view	視圖	CAD 3D view, same as 前視圖
+term	lead	導入	machining lead-in, not import
+term	video	視頻	trying to accept an error: must stay
+term	gone		stale line, key no longer exists

@@ -967,6 +967,36 @@ def majority_check(src, tgt, groups, counts, tgt_lines):
                                           % (used, "／".join("「%s」" % t for t in best), tally)})
     return issues
 
+def load_accepted(path):
+    """--accepted FILE: CATEGORY<TAB>KEY<TAB>TEXT<TAB>REASON per line; # starts a comment line."""
+    rules = []
+    for n, line in enumerate(read_text(path).splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 4 or not parts[0].strip() or not parts[1] or not parts[3].strip():
+            raise ValueError("--accepted %s line %d: need CATEGORY<TAB>KEY<TAB>TEXT<TAB>REASON (reason required)"
+                             % (path, n))
+        rules.append({"line": n, "category": parts[0].strip(), "key": parts[1], "text": parts[2],
+                      "reason": parts[3].strip(), "used": 0})
+    return rules
+
+def apply_accepted(issues, rules):
+    """Drop warnings that match an --accepted line. Errors stay: an error must be fixed, not accepted."""
+    keep, accepted = [], []
+    for i in issues:
+        for r in rules:
+            if i["level"] == E and r["category"] == i["category"] and r["key"] == i["key"] and r["text"] in i["message"]:
+                r["error"] = True
+        r = next((r for r in rules if i["level"] != E and r["category"] == i["category"]
+                  and r["key"] == i["key"] and r["text"] in i["message"]), None)
+        if r:
+            r["used"] += 1
+            accepted.append(dict(i, reason=r["reason"]))
+        else:
+            keep.append(i)
+    return keep, accepted, [r for r in rules if not r["used"]]
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check zh-TW (Traditional Chinese, Taiwan) translation files.")
     ap.add_argument("files", nargs="+", help="SOURCE TARGET, or a single .po / .xcstrings file")
@@ -991,6 +1021,9 @@ def main(argv=None):
                     help="extra wording groups for --majority, one `金鑰, 密鑰` per line; a group replaces "
                          "any built-in group that shares a wording with it")
     ap.add_argument("--no-consistency", action="store_true", help="skip the consistency check")
+    ap.add_argument("--accepted", metavar="FILE",
+                    help="warnings you read and kept on purpose: one per line, CATEGORY<TAB>KEY<TAB>TEXT<TAB>REASON "
+                         "(TEXT must appear in the message; empty matches any). Errors can't be accepted.")
     a = ap.parse_args(argv)
     if len(a.files) > 2:
         ap.error("give at most two files")
@@ -1124,6 +1157,20 @@ def main(argv=None):
         issues += majority_check(src, tgt, groups, counts, tgt_text.splitlines())
         maj = {"files": files, "skipped_target": skipped, "unreadable": unreadable, "strings": len(strings),
                "groups": [{t: c.get(t, 0) for t in g["terms"]} for g, c in zip(groups, counts) if c]}
+    accepted = []
+    if a.accepted:
+        if not os.path.isfile(a.accepted):
+            ap.error("no such file: %s" % a.accepted)
+        try:
+            rules = load_accepted(a.accepted)
+        except ValueError as x:
+            ap.error(str(x))
+        issues, accepted, unused = apply_accepted(issues, rules)
+        for r in unused:
+            why = ("matches an error; errors must be fixed, not accepted" if r.get("error")
+                   else "matched nothing (string changed or fixed?)")
+            print("zh-tw-l10n-check: warning: --accepted line %d %s: %s\t%s"
+                  % (r["line"], why, r["category"], r["key"][:60]), file=sys.stderr)
     counts = {}
     for i in issues:
         counts[i["category"]] = counts.get(i["category"], 0) + 1
@@ -1132,6 +1179,7 @@ def main(argv=None):
         json.dump({"source": a.files[0] if len(a.files) == 2 else None, "target": tgt_path, "format": fmt,
                    "keys": {"source": len(src), "target": len(tgt)}, "errors": errors,
                    "warnings": len(issues) - errors, "counts": counts, "issues": issues,
+                   **({"accepted": accepted} if a.accepted else {}),
                    **({"majority": maj} if maj else {})},
                   sys.stdout, ensure_ascii=False, indent=2)
         print()
@@ -1146,8 +1194,9 @@ def main(argv=None):
             where = "%s:%s" % (os.path.basename(tgt_path), i["line"]) if i["line"] else os.path.basename(tgt_path)
             key = i["key"] if len(i["key"]) <= 50 else i["key"][:47] + "..."
             print("  %-5s %-12s %s  %s — %s" % (i["level"].upper(), i["category"], where, key, i["message"]))
-        print("Summary: %d error(s), %d warning(s)%s" % (errors, len(issues) - errors,
-              "  [" + ", ".join("%s %d" % kv for kv in counts.items()) + "]" if counts else ""))
+        print("Summary: %d error(s), %d warning(s)%s%s" % (errors, len(issues) - errors,
+              "  [" + ", ".join("%s %d" % kv for kv in counts.items()) + "]" if counts else "",
+              "; %d accepted warning(s) not shown" % len(accepted) if a.accepted else ""))
     return 1 if errors else 0
 
 if __name__ == "__main__":

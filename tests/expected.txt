@@ -151,6 +151,7 @@ Summary: 0 error(s), 4 warning(s)  [majority 4]
 exit=0
 
 $ check.py majdir/new_en.json majdir/new_zh-TW.json --majority majdir
+zh-tw-l10n-check: warning: --majority skipped unreadable majdir/sub/broken_zh-TW.json (Illegal trailing comma before end of object: line 1 column 8 (char 7))
 zh-tw-l10n-check: majdir/new_zh-TW.json (json, 1 source keys, 1 translated)
   majority reference: 1 file(s), 1 strings; skipped the target itself; skipped 1 unreadable file(s)
   WARN  majority     new_zh-TW.json:1  x — 「密鑰」; reference mostly uses 「金鑰」 (金鑰 3, 密鑰 0)
@@ -234,6 +235,25 @@ zh-tw-l10n-check: t3_zh_TW.json (json, 7 source keys, 7 translated)
   ERROR term         t3_zh_TW.json:1  dup — 「重復」→ Taiwan usually: 重複
 Summary: 1 error(s), 5 warning(s)  [term 6]
 exit=1
+
+$ check.py acc_en.json acc_zh_TW.json --accepted acc_ok.txt
+zh-tw-l10n-check: warning: --accepted line 4 matches an error; errors must be fixed, not accepted: term	video
+zh-tw-l10n-check: warning: --accepted line 5 matched nothing (string changed or fixed?): term	gone
+zh-tw-l10n-check: acc_zh_TW.json (json, 4 source keys, 4 translated)
+  ERROR term         acc_zh_TW.json:1  video — 「視頻」→ Taiwan usually: 影片
+Summary: 1 error(s), 0 warning(s)  [term 1]; 2 accepted warning(s) not shown
+exit=1
+
+$ check.py acc_en.json acc_zh_TW.json --accepted acc_bad.txt
+usage: check.py [-h]
+                [--format {auto,android,js,json,po,resx,strings,xcstrings,yaml}]
+                [--xcstrings-lang XCSTRINGS_LANG] [--json] [--keys-as-source]
+                [--context-sep CONTEXT_SEP] [--also SOURCE TARGET]
+                [--glossary FILE] [--majority REFERENCE]
+                [--majority-groups FILE] [--no-consistency] [--accepted FILE]
+                files [files ...]
+check.py: error: --accepted acc_bad.txt line 1: need CATEGORY<TAB>KEY<TAB>TEXT<TAB>REASON (reason required)
+exit=2
 
 $ missing.py export mis_en.json mis_zh_TW.json
 missing.py: 3 missing, 1 target-only keys: old_key

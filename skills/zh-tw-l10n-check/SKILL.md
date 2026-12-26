@@ -55,6 +55,11 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
    with `--also` are only used for this comparison (run the script on each of them for the other checks),
    and only groups that include the main file are reported; turn it off with `--no-consistency`.
    Don't "fix" a warning you can't justify.
+   Record each warning you read and keep on purpose in an accepted file, one per line:
+   `CATEGORY<TAB>KEY<TAB>TEXT<TAB>REASON` (TEXT is part of the message, e.g. the flagged word; the reason is required).
+   Run again with `--accepted accepted.tsv`: those warnings are hidden and counted, so what is left is what you
+   haven't decided yet. Errors can't be accepted. A line that no longer matches is reported on stderr, so
+   the file stays honest when the strings change.
 5. Fix only lines you touched or were asked about. Don't reformat the whole file or change keys.
 6. Run the script again and include the summary line in the PR description.
 
