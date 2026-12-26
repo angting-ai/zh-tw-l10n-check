@@ -236,6 +236,13 @@ zh-tw-l10n-check: t3_zh_TW.json (json, 7 source keys, 7 translated)
 Summary: 1 error(s), 5 warning(s)  [term 6]
 exit=1
 
+$ check.py pe_en.json pe_zh_TW.json --no-consistency
+zh-tw-l10n-check: pe_zh_TW.json (json, 9 source keys, 9 translated)
+  WARN  untranslated pe_zh_TW.json:3  b — English left inside the translation: 'external knowledge'
+  WARN  untranslated pe_zh_TW.json:9  h — English left inside the translation: 'single sign on'
+Summary: 0 error(s), 2 warning(s)  [untranslated 2]
+exit=0
+
 $ check.py acc_en.json acc_zh_TW.json --accepted acc_ok.txt
 zh-tw-l10n-check: warning: --accepted line 4 matches an error; errors must be fixed, not accepted: term	video
 zh-tw-l10n-check: warning: --accepted line 5 matched nothing (string changed or fixed?): term	gone

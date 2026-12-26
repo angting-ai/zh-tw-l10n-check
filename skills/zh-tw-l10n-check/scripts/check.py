@@ -680,6 +680,26 @@ def find_line(lines, key, value):
 
 # ---------------------------------------------------------------- checks
 
+PARTIAL_RE = re.compile(r"(?<![\w`'\"./@{-])[A-Za-z][a-z]+(?: [A-Za-z][a-z]*)+(?![\w`'\"/@}-]|\.\w)")
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+def partial_english(sval, val, trest):
+    """English phrases copied from the source into a Chinese translation (Dify #49545: the zh-Hant string kept
+    'external knowledge' after only 保存 was fixed). Two or more words, at least one lowercase, also in the source,
+    outside quotes, parentheses (a gloss like 標題列 (Header row)) and code; product names (every word capitalized) are left alone."""
+    if not CJK_RE.search(val) or val == sval:
+        return []
+    low = sval.lower()
+    bare = re.sub(r"`[^`]*`|\"[^\"]*\"|'[^']*'|「[^」]*」|（[^）]*）|\([^()]*\)|https?://\S+", " ", trest)
+    out = []
+    for m in PARTIAL_RE.finditer(bare):
+        w = m.group(0)
+        words = w.split(" ")
+        if not any(x[:1].islower() and len(x) >= 3 for x in words) or w.lower() not in low:
+            continue
+        out.append(w)
+    return list(dict.fromkeys(out))
+
 def check(src, tgt, tgt_lines, tgt_name):
     issues = []
 
@@ -718,6 +738,9 @@ def check(src, tgt, tgt_lines, tgt_name):
                 add(level, "term", key, "「%s」→ Taiwan usually: %s" % (m.group(0), tw))
         if val == sval and len(re.findall(r"[A-Za-z]{2,}", trest)) >= 2 and not re.match(r"\s*(https?://|\S+@\S+$)", val):
             add(W, "untranslated", key, "identical to source: %r" % val[:60])
+        left = partial_english(sval, val, trest)
+        if left:
+            add(W, "untranslated", key, "English left inside the translation: %s" % ", ".join("%r" % w for w in left[:3]))
         for m in PUNCT_RE.finditer(val):
             add(W, "punct", key, "ASCII '%s' between Chinese characters; use full-width ，；：！？" % m.group(1))
         m = DASH_RE.search(val)

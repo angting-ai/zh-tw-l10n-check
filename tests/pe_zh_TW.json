@@ -1,0 +1,11 @@
+{
+ "a": "此外部知識 API 連結到",
+ "b": "external knowledge，此修改會套用到所有項目。",
+ "c": "開啟 Google Drive 設定",
+ "d": "請先執行 `npm install`",
+ "e": "選擇 agent-player.db",
+ "f": "輸入您的 API key",
+ "g": "按「save changes」繼續",
+ "h": "使用 single sign on 登入",
+ "i": "您的 CSV 檔案必須包含標題列 (Header row)"
+}
