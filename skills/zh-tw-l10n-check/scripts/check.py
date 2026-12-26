@@ -106,6 +106,9 @@ TERMS = {
     "遠程": ("遠端", W), "客戶端": ("用戶端", W), "回調": ("回呼", W),
     # variant characters left by conversion (Taiwan MOE standard: 啟, 遊戲); 12-25 JumpServer 14×, RPGReactor 3×
     "啓": ("啟", E), "游戲": ("遊戲", E), "優先級": ("優先順序／優先權", W),
+    # 12-26: missed in Plane zh-TW aria labels (found by hand, not by this checker)
+    "模態框": ("對話框", E), "打開": ("開啟", W), "工作空間": ("工作區", W),
+    "導航": ("導覽（GPS 導航除外）", W), "擴展": ("擴充／延伸", W),
 }
 # Taiwan phrases that merely contain a flagged term; masked before matching.
 SAFE = ["數據機", "數據用量", "行動數據", "數據漫遊", "數據連線",  # Android / iOS zh-TW system labels
@@ -124,6 +127,7 @@ SAFE = ["數據機", "數據用量", "行動數據", "數據漫遊", "數據連�
         # non-computer networks, normal in Taiwan
         "人際網絡", "人脈網絡", "社會網絡", "關係網絡", "交通網絡", "銷售網絡", "服務網絡",
         # 保存 = keep / preserve (not the Save button), normal in Taiwan (12-22 lina review)
+        "GPS 導航", "GPS導航", "衛星導航", "語音導航", "導航軟體", "導航App", "導航 App",  # GPS navigation is 導航 in Taiwan too
         "妥善保存", "長期保存", "永久保存", "保存期限", "保存期間", "保存良好"]
 # --majority: competing wordings that are all normal in Taiwan (or at least not flagged above).
 # A project should pick one; the reference files say which. Pairs where one side is already a

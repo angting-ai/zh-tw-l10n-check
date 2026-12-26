@@ -45,17 +45,19 @@ exit=1
 
 $ check.py zh_TW.po
 zh-tw-l10n-check: zh_TW.po (po, 4 source keys, 3 translated)
+  WARN  term         zh_TW.po:17  Open the default folder — 「打開」→ Taiwan usually: 開啟
   ERROR term         zh_TW.po:17  Open the default folder — 「默認」→ Taiwan usually: 預設
   ERROR term         zh_TW.po:17  Open the default folder — 「文件夾」→ Taiwan usually: 資料夾
   WARN  missing      zh_TW.po  menu | Export — not translated (missing in zh_TW.po)
-Summary: 2 error(s), 1 warning(s)  [term 2, missing 1]
+Summary: 2 error(s), 2 warning(s)  [term 3, missing 1]
 exit=1
 
 $ check.py Localizable.xcstrings
 zh-tw-l10n-check: Localizable.xcstrings (xcstrings, 5 source keys, 3 translated)
+  WARN  term         Localizable.xcstrings:6  Open %@ — 「打開」→ Taiwan usually: 開啟
   ERROR placeholder  Localizable.xcstrings:15  %lld items|plural.other — missing %1$lld; unexpected %1$d
   WARN  missing      Localizable.xcstrings  Sign Out — not translated (missing in Localizable.xcstrings)
-Summary: 1 error(s), 1 warning(s)  [placeholder 1, missing 1]
+Summary: 1 error(s), 2 warning(s)  [term 1, placeholder 1, missing 1]
 exit=1
 
 $ check.py clean_en.json clean_zh_TW.json
@@ -191,6 +193,16 @@ zh-tw-l10n-check: nt_zh_TW.json (json, 25 source keys, 25 translated)
   ERROR term         nt_zh_TW.json:24  s12 — 「游戲」→ Taiwan usually: 遊戲
   WARN  term         nt_zh_TW.json:25  s13 — 「優先級」→ Taiwan usually: 優先順序／優先權
 Summary: 9 error(s), 7 warning(s)  [term 16]
+exit=1
+
+$ check.py t2_en.json t2_zh_TW.json
+zh-tw-l10n-check: t2_zh_TW.json (json, 7 source keys, 7 translated)
+  WARN  term         t2_zh_TW.json:1  a — 「打開」→ Taiwan usually: 開啟
+  ERROR term         t2_zh_TW.json:1  b — 「模態框」→ Taiwan usually: 對話框
+  WARN  term         t2_zh_TW.json:1  c — 「工作空間」→ Taiwan usually: 工作區
+  WARN  term         t2_zh_TW.json:1  d — 「導航」→ Taiwan usually: 導覽（GPS 導航除外）
+  WARN  term         t2_zh_TW.json:1  e — 「擴展」→ Taiwan usually: 擴充／延伸
+Summary: 1 error(s), 4 warning(s)  [term 5]
 exit=1
 
 $ missing.py export mis_en.json mis_zh_TW.json
