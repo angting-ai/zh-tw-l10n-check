@@ -224,6 +224,17 @@ zh-tw-l10n-check: cv_zh_TW.json (json, 40 source keys, 40 translated)
 Summary: 0 error(s), 14 warning(s)  [code-value 14]
 exit=0
 
+$ check.py t3_en.json t3_zh_TW.json
+zh-tw-l10n-check: t3_zh_TW.json (json, 7 source keys, 7 translated)
+  WARN  term         t3_zh_TW.json:1  cur — 「當前」→ Taiwan usually: 目前
+  WARN  term         t3_zh_TW.json:1  visit — 「訪問」→ Taiwan usually: 存取／造訪
+  WARN  term         t3_zh_TW.json:1  contact — 「聯繫」→ Taiwan usually: 聯絡
+  WARN  term         t3_zh_TW.json:1  add — 「添加」→ Taiwan usually: 新增／加入
+  WARN  term         t3_zh_TW.json:1  owner — 「所有者」→ Taiwan usually: 擁有者
+  ERROR term         t3_zh_TW.json:1  dup — 「重復」→ Taiwan usually: 重複
+Summary: 1 error(s), 5 warning(s)  [term 6]
+exit=1
+
 $ missing.py export mis_en.json mis_zh_TW.json
 missing.py: 3 missing, 1 target-only keys: old_key
 {

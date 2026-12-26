@@ -80,6 +80,10 @@ SIMP_WORDS_RE = re.compile("|".join(sorted(map(re.escape, SIMP_WORDS), key=len, 
 # "warn" = also a normal word in Taiwan in some contexts; read it in context.
 E, W = "error", "warn"
 TERMS = {
+    # 12-27：合併後被上游維護者改掉的用語（公開/merged-survival 改值分類：DataEase、luna、univer 156 列）
+    # 不收「配置」：上游改了 13 次（config 的意思），但台灣「資產配置」「配置連接橋」也常用，我們 4,000 句備稿 3 次都是對的。
+    "當前": ("目前", W), "訪問": ("存取／造訪", W), "聯繫": ("聯絡", W),
+    "添加": ("新增／加入", W), "所有者": ("擁有者", W), "重復": ("重複", E),
     "視頻": ("影片", E), "默認": ("預設", E), "缺省": ("預設", E), "軟件": ("軟體", E),
     "屏幕": ("螢幕", E), "主屏幕": ("主畫面", E), "鼠標": ("滑鼠", E), "文件夾": ("資料夾", E),
     "激活": ("啟用", E), "服務器": ("伺服器", E), "硬盤": ("硬碟", E), "內存": ("記憶體", E),
@@ -111,7 +115,7 @@ TERMS = {
     "導航": ("導覽（GPS 導航除外）", W), "擴展": ("擴充／延伸", W),
 }
 # Taiwan phrases that merely contain a flagged term; masked before matching.
-SAFE = ["前視圖", "後視圖", "左視圖", "右視圖", "仰視圖", "等角視圖", "三視圖", "3D 視圖",  # drafting views (Taiwan CAD/CAM)
+SAFE = ["添加物", "添加劑", "前視圖", "後視圖", "左視圖", "右視圖", "仰視圖", "等角視圖", "三視圖", "3D 視圖",  # drafting views (Taiwan CAD/CAM)
         "數據機", "數據用量", "行動數據", "數據漫遊", "數據連線",  # Android / iOS zh-TW system labels
         "登錄檔", "登錄機碼", "登錄編輯程式", "COM登錄", "COM 登錄", "卸載專案", "卸載測試", "只讀一", "只讀了", "只讀過", "只讀到",  # Windows / Visual Studio zh-TW: registry, unload project
         "文件名稱", "內存在", "在線上", "在線性", "字段落", "兼容並蓄", "推導出",
