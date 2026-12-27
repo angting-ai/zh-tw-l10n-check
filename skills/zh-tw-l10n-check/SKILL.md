@@ -47,7 +47,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
 3. **Fix every ERROR.** A placeholder mismatch can crash the app or show raw `{name}`;
    Simplified characters and clear Mainland terms (視頻, 默認, 軟件, 屏幕, 服務器…) are wrong for zh-TW.
 4. **Read each WARN in context and decide.** Terms like 用戶, 保存, 數據, 設置, 登錄 and 運行 are
-   sometimes correct in Taiwan (保存期限, 設置路標, 行星運行, 商標登錄, 統計數據, 餐廳菜單). Untranslated warnings may be product
+   sometimes correct in Taiwan (保存期限, 設置路標, 行星運行, 商標登錄, 統計數據, 餐廳菜單). "English left inside the translation" means a phrase copied from the source was not translated (外部知識庫, not external knowledge) — translate it unless it is a name the user sees in English elsewhere (a menu of another program, a service name). Untranslated warnings may be product
    names. Missing keys usually fall back to the source language, so check whether the project wants them
    all translated. A `consistency` warning is right to differ when the English word has two roles:
    a button and a status (Open → 開啟 / 開啟中), or different nouns (Next → 下一步 / 下一則). Matching ignores
