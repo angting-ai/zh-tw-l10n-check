@@ -41,6 +41,7 @@ speaker: it can't judge tone, accuracy or context, so you still read every warni
    # adding strings to a project that already has zh-TW files: follow the wording it uses most
    python3 "$CHECK" locales/en/new.json locales/zh-Hant/new.json --majority locales/zh-Hant/
    python3 "$CHECK" zh-TW.json --keys-as-source --context-sep "|"   # keys are the English source text (i18next natural keys, gettext-style JSON)
+   python3 "$CHECK" src/i18n/strings.js --lang-key zh-Hant          # one JS/TS/JSON file holds every language: { en: '…', 'zh-Hant': '…' } per string, or "zh-Hant": { … } blocks
    ```
    The format comes from the file extension; override it with `--format json|yaml|strings|xcstrings|po|android`.
    Add `--json` for machine-readable output. The exit code is 1 if there is any error.

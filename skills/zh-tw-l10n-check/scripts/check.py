@@ -6,6 +6,7 @@ Usage:
   check.py Localizable.xcstrings [--xcstrings-lang zh-Hant]   (one file holds both)
   check.py zh_TW.po                                           (msgid vs msgstr)
   check.py zh-TW.json --keys-as-source [--context-sep "|"]    (keys are the English text)
+  check.py i18n.js --lang-key zh-Hant [--source-key en]       (one JS/TS/JSON file holds every language)
   check.py SOURCE TARGET --majority locales/zh-TW/            (follow the wording the project uses most)
 
 Python 3 standard library only. PyYAML is used for YAML if it is installed;
@@ -665,6 +666,149 @@ def load_js(text):
 EXT = {".json": "json", ".arb": "json", ".yml": "yaml", ".yaml": "yaml", ".strings": "strings",
        ".xcstrings": "xcstrings", ".po": "po", ".pot": "po", ".xml": "android", ".resx": "resx",
        ".ts": "js", ".js": "js", ".mjs": "js", ".cjs": "js"}
+NO_SOURCE = set()   # keys load_multilang found no source text for: placeholder / untranslated checks are skipped
+
+
+def load_multilang(text, lang, src_lang="en"):
+    """One JS/TS/JSON file that holds every language (read statically, never run). Two shapes:
+    (a) one object per string: { en: 'Save', 'zh-Hant': '儲存', ja: '保存' }  -> source = the src_lang value;
+    (b) one block per language: "zh-Hant": { "Save": "儲存", menu: { open: "開啟" } }  -> nested keys become
+        menu.open; source = the same path in a sibling src_lang block of the same parent object, else in the
+        file's other src_lang blocks if they all agree, else the key itself when it reads as English text.
+    Keys are quoted or bare identifiers; values must be plain '…' "…" `…` strings (a value joined with + is skipped)."""
+    import bisect
+    n = len(text)
+    nl = [k for k, c in enumerate(text) if c == "\n"]
+    line_at = lambda pos: bisect.bisect_right(nl, pos - 1) + 1
+    ESC = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", "b": "\b", "f": "\f", "v": "\v"}
+    REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^") 
+    def fix(u):                                           # \uD83D\uDE00 pairs -> one character
+        try:
+            return u.encode("utf-16", "surrogatepass").decode("utf-16")
+        except UnicodeError:
+            return u.encode("utf-8", "replace").decode("utf-8")
+    toks, i = [], 0          # (kind, value, pos): kind in s(tring) i(dent) p(unct)
+    def read_string(i):
+        q, buf, i = text[i], [], i + 1
+        while i < n and text[i] != q:
+            c = text[i]
+            if c == "\\" and i + 1 < n:
+                d = text[i + 1]
+                m = re.match(r"u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})", text[i + 1:i + 10])
+                if m:
+                    buf.append(chr(int(m.group(1) or m.group(2) or m.group(3), 16))); i += 1 + m.end(); continue
+                buf.append(ESC.get(d, d if d != "\n" else "")); i += 2; continue
+            if q == "`" and text.startswith("${", i):     # keep ${…} as written, nested `…` included
+                j, depth = i + 2, 1
+                while j < n and depth:
+                    if text[j] in "'\"`":
+                        _, j = read_string(j); continue
+                    depth += {"{": 1, "}": -1}.get(text[j], 0); j += 1
+                buf.append(text[i:j]); i = j; continue
+            buf.append(c); i += 1
+        return fix("".join(buf)), i + 1
+    while i < n:
+        c = text[i]
+        if c.isspace():
+            i += 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i); i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2); i = n if j < 0 else j + 2
+        elif c == "/" and (not toks or (toks[-1][0] == "p" and toks[-1][1] in REGEX_BEFORE)
+                           or (toks[-1][0] == "i" and toks[-1][1] in ("return", "typeof", "case", "in", "of"))):
+            j, cls = i + 1, False                         # a regex literal: /…/flags
+            while j < n and text[j] != "\n" and (cls or text[j] != "/"):
+                if text[j] == "\\":
+                    j += 1
+                elif text[j] == "[":
+                    cls = True
+                elif text[j] == "]":
+                    cls = False
+                j += 1
+            i = j + 1
+            while i < n and text[i].isalpha():
+                i += 1
+            toks.append(("i", "/re/", j))
+        elif c in "'\"`":
+            v, j = read_string(i); toks.append(("s", v, i)); i = j
+        elif c.isalnum() or c in "_$":
+            j = i
+            while j < n and (text[j].isalnum() or text[j] in "_$"):
+                j += 1
+            toks.append(("i", text[i:j], i)); i = j
+        else:
+            toks.append(("p", c, i)); i += 1
+    # objects: list of {key: (kind, value, pos)} where kind is "s" (string) or "o" (index of child object)
+    objs, stack, pend = [], [], []
+    for t, (k, v, pos) in enumerate(toks):
+        if k == "p" and v == "{":
+            objs.append({})
+            if pend and pend[-1][0] == t - 1 and stack:     # { right after "key:"
+                objs[stack[-1]][pend[-1][1]] = ("o", len(objs) - 1, pos)
+            stack.append(len(objs) - 1)
+        elif k == "p" and v == "}":
+            if stack: stack.pop()
+        elif k == "p" and v == ":" and stack and t > 0 and toks[t - 1][0] in "si":
+            prev = toks[t - 2] if t > 1 else ("p", "{", 0)
+            if prev[0] == "p" and prev[1] in "{,":
+                pend.append((t, toks[t - 1][1]))
+                nx = toks[t + 1] if t + 1 < len(toks) else None
+                after = toks[t + 2] if t + 2 < len(toks) else None
+                if nx and nx[0] == "s" and after and after[0] == "p" and after[1] in ",}":
+                    objs[stack[-1]][toks[t - 1][1]] = ("s", nx[1], nx[2])
+    def flat(oi, prefix=""):                              # nested block -> {"menu.open": (value, pos)}
+        out = {}
+        for key, kv in objs[oi].items():
+            path = prefix + str(key)
+            if kv[0] == "s":
+                out[path] = (kv[1], kv[2])
+            else:
+                out.update(flat(kv[1], path + "."))
+        return out
+    src, tgt, seen = {}, {}, {}
+    def put(key, sval, tval, pos, nosrc=False):
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            key = "%s #%d" % (key, seen[key])
+        src[key] = (sval, None); tgt[key] = (tval, line_at(pos))
+        if nosrc:
+            NO_SOURCE.add(key)
+    glob, nblocks = {}, 0                                 # every src_lang block in the file: key -> set of texts
+    for o in objs:
+        sb = o.get(src_lang)
+        if sb and sb[0] == "o":
+            nblocks += 1
+            for key, (sv, _) in flat(sb[1]).items():
+                glob.setdefault(key, set()).add(sv)
+    # a block elsewhere in the file is trusted only if it is the file's one src_lang block, or the key is
+    # namespaced (pluginCtx.copyN) and every block agrees; a bare `title` may belong to another screen
+    usable = lambda key: len(glob.get(key, ())) == 1 and (nblocks == 1 or "." in key)
+    for o in objs:
+        v = o.get(lang)
+        if not v:
+            continue
+        if v[0] == "s":                                   # shape (a)
+            sv = o.get(src_lang)
+            if sv and sv[0] == "s":
+                put(sv[1], sv[1], v[1], v[2])
+            else:                                         # no English in this object: wording only
+                put("(no %s) %s" % (src_lang, v[1][:40]), v[1], v[1], v[2], nosrc=True)
+        else:                                             # shape (b)
+            sib = o.get(src_lang)
+            sib = flat(sib[1]) if sib and sib[0] == "o" else {}
+            for key, (tv, pos) in flat(v[1]).items():
+                if key in sib:
+                    put(key, sib[key][0], tv, pos)
+                elif usable(key):
+                    put(key, next(iter(glob[key])), tv, pos)
+                elif not glob.get(key) and (re.search(r"\s", key) or not re.fullmatch(r"[\w.$:/\[\]-]+", key)):
+                    put(key, key, tv, pos)                # the key is the English text
+                else:                                     # an id with no (or no single) English: wording only
+                    put(key, tv, tv, pos, nosrc=True)
+    return src, tgt
+
+
 LOADERS = {"json": load_json, "yaml": load_yaml, "strings": load_strings, "android": load_android, "js": load_js, "resx": load_resx}
 
 def find_line(lines, key, value):
@@ -713,6 +857,7 @@ def check(src, tgt, tgt_lines, tgt_name):
         if key not in src or not val.strip():
             continue          # empty value = untranslated (Crowdin exports ""); reported as missing below
         sval = src[key][0]
+        nosrc = key in NO_SOURCE
         sph, _ = placeholders(sval)
         tph, trest = placeholders(val)
         missing, extra = sorted(sph - tph), sorted(tph - sph)
@@ -720,7 +865,7 @@ def check(src, tgt, tgt_lines, tgt_name):
         # while Chinese reuses the count placeholder. That is fine, not an error.
         if re.search(r"(^|[._])(one|zero|two)$", key):
             extra = [p for p in extra if re.fullmatch(r"%\{count\}|\{\{count\}\}|\{count\}|%d|%lld|#", p) is None]
-        if missing or extra:
+        if (missing or extra) and not nosrc:
             msg = "; ".join(p for p in ("missing " + " ".join(missing) if missing else "",
                                         "unexpected " + " ".join(extra) if extra else "") if p)
             add(E, "placeholder", key, msg)
@@ -736,9 +881,9 @@ def check(src, tgt, tgt_lines, tgt_name):
                 seen.add(m.group(0))
                 tw, level = TERMS[m.group(0)]
                 add(level, "term", key, "「%s」→ Taiwan usually: %s" % (m.group(0), tw))
-        if val == sval and len(re.findall(r"[A-Za-z]{2,}", trest)) >= 2 and not re.match(r"\s*(https?://|\S+@\S+$)", val):
+        if val == sval and not nosrc and len(re.findall(r"[A-Za-z]{2,}", trest)) >= 2 and not re.match(r"\s*(https?://|\S+@\S+$)", val):
             add(W, "untranslated", key, "identical to source: %r" % val[:60])
-        left = partial_english(sval, val, trest)
+        left = [] if nosrc else partial_english(sval, val, trest)
         if left:
             add(W, "untranslated", key, "English left inside the translation: %s" % ", ".join("%r" % w for w in left[:3]))
         for m in PUNCT_RE.finditer(val):
@@ -1025,6 +1170,10 @@ def main(argv=None):
     ap.add_argument("files", nargs="+", help="SOURCE TARGET, or a single .po / .xcstrings file")
     ap.add_argument("--format", default="auto", choices=["auto"] + sorted(set(EXT.values())))
     ap.add_argument("--xcstrings-lang", default="zh-Hant", help="target language in .xcstrings (default zh-Hant)")
+    ap.add_argument("--lang-key", metavar="LANG",
+                    help="one file holds every language (JS/TS/JSON): check the strings under this key, e.g. zh-Hant")
+    ap.add_argument("--source-key", metavar="LANG", default="en",
+                    help="with --lang-key: the key that holds the source text (default en)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     ap.add_argument("--keys-as-source", action="store_true",
                     help="one JSON/YAML file whose keys are the English source text (gettext-style natural keys)")
@@ -1051,6 +1200,10 @@ def main(argv=None):
     if len(a.files) > 2:
         ap.error("give at most two files")
     fmt = a.format if a.format != "auto" else EXT.get(os.path.splitext(a.files[-1])[1].lower())
+    if a.lang_key and a.keys_as_source:
+        ap.error("--lang-key and --keys-as-source do not go together (with --lang-key, English keys are used when there is no source)")
+    if a.lang_key and not fmt:
+        fmt = "js"
     if not fmt:
         ap.error("cannot guess format of %s; pass --format" % a.files[-1])
     tgt_path = a.files[-1]
@@ -1058,7 +1211,14 @@ def main(argv=None):
         if not os.path.isfile(f):
             ap.error("no such file: %s" % f)
     tgt_text = read_text(tgt_path)
-    if fmt == "xcstrings":
+    if a.lang_key:
+        if len(a.files) != 1:
+            ap.error("--lang-key takes one file")
+        src, tgt = load_multilang(tgt_text, a.lang_key, a.source_key)
+        if not tgt:
+            ap.error("no %s strings found in %s (looked for { %s: '…', %s: '…' } objects and %s: { … } blocks)"
+                     % (a.lang_key, tgt_path, a.source_key, a.lang_key, a.lang_key))
+    elif fmt == "xcstrings":
         src, tgt = load_xcstrings(tgt_text, a.xcstrings_lang)
     elif fmt == "po":
         src, tgt = load_po(tgt_text)
@@ -1089,9 +1249,9 @@ def main(argv=None):
     elif a.keys_as_source and a.context_sep:
         ctx = lambda k: k.rsplit(a.context_sep, 1)[1] if src[k][0] != k else None
     pairs = [(os.path.basename(tgt_path), src, tgt, tgt_text.splitlines(), ctx)]
-    if a.also and (fmt not in LOADERS or a.keys_as_source):
+    if a.also and (fmt not in LOADERS or a.keys_as_source or a.lang_key):
         ap.error("--also works with two-file formats (json, yaml, strings, android xml, js/ts), not %s"
-                 % ("--keys-as-source" if a.keys_as_source else fmt))
+                 % ("--keys-as-source" if a.keys_as_source else "--lang-key" if a.lang_key else fmt))
     for s2, t2 in a.also:
         for f in (s2, t2):
             if not os.path.isfile(f):
@@ -1199,7 +1359,7 @@ def main(argv=None):
         counts[i["category"]] = counts.get(i["category"], 0) + 1
     errors = sum(i["level"] == E for i in issues)
     if a.json:
-        json.dump({"source": a.files[0] if len(a.files) == 2 else None, "target": tgt_path, "format": fmt,
+        json.dump({"source": a.files[0] if len(a.files) == 2 else None, "target": tgt_path, "format": fmt, "lang_key": a.lang_key,
                    "keys": {"source": len(src), "target": len(tgt)}, "errors": errors,
                    "warnings": len(issues) - errors, "counts": counts, "issues": issues,
                    **({"accepted": accepted} if a.accepted else {}),
@@ -1207,7 +1367,7 @@ def main(argv=None):
                   sys.stdout, ensure_ascii=False, indent=2)
         print()
     else:
-        print("zh-tw-l10n-check: %s (%s, %d source keys, %d translated)" % (tgt_path, fmt, len(src), len(tgt)))
+        print("zh-tw-l10n-check: %s (%s, %d source keys, %d translated)" % (tgt_path, fmt + (", " + a.lang_key if a.lang_key else ""), len(src), len(tgt)))
         if maj:
             print("  majority reference: %d file(s), %d strings%s%s%s" % (len(maj["files"]), maj["strings"],
                   "; skipped the target itself" if maj["skipped_target"] else "",

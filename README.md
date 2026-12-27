@@ -47,9 +47,32 @@ python3 skills/zh-tw-l10n-check/scripts/check.py locales/en.json locales/zh-TW.j
 python3 skills/zh-tw-l10n-check/scripts/check.py po/zh_TW.po
 python3 skills/zh-tw-l10n-check/scripts/check.py Localizable.xcstrings --xcstrings-lang zh-Hant
 python3 skills/zh-tw-l10n-check/scripts/check.py web/src/locales/zh-TW.json --keys-as-source --context-sep "|"   # keys are the English text
+python3 skills/zh-tw-l10n-check/scripts/check.py editor/src/I18nManager.js --lang-key zh-Hant   # every language in one file
 ```
 
 Add `--json` for machine-readable output. The exit code is 1 if there is any error.
+
+## Every language in one file (`--lang-key`)
+
+Some projects keep all languages in one JS/TS/JSON file instead of one file per language. `--lang-key zh-Hant`
+reads it statically (the file is never run) and checks the strings under that key, in either shape:
+
+```js
+{ en: 'Copy {n} plugins', ja: '…', 'zh-Hant': '複製 {n} 個外掛程式' }          // one object per string
+"en": { "plugins.save": "Save plugins" }, "zh-Hant": { "plugins.save": "儲存外掛程式" }   // one block per language
+```
+
+The source text is the `en` value of the same object (change it with `--source-key`). Nested blocks are flattened
+(`menu: { open: … }` → `menu.open`). For a `zh-Hant` block the source is the same key in a sibling `en` block; else in
+the file's other `en` blocks, but only when there is just one `en` block, or the key is namespaced (`pluginCtx.copyN`)
+and every block gives the same English; else the key itself if it reads as English text (it has a space or a
+character like `?` `!` `{`). Anything else (a bare id such as `title`, or a `zh-Hant` value in an object with no `en`)
+is checked for wording only, without placeholder or untranslated checks, so it does not make noise.
+Regex literals, comments, `\u{…}` / surrogate-pair escapes and nested template strings are handled; values joined
+with `+` or built by code are skipped. This mode does not report missing translations (strings with `en` but no
+`zh-Hant`): use `missing.py` or the project's own tooling for coverage. It reads one file at a time: when a project
+overrides strings from another file, check that file as well, and know that a string it overrides still shows up in
+the first file.
 
 ## Following the project's wording (`--majority`)
 
@@ -262,6 +285,10 @@ Summary: 5 error(s), 9 warning(s)  [term 5, placeholder 2, simplified 1, untrans
 The full output for every fixture is in [`tests/expected.txt`](tests/expected.txt). Run `tests/run.sh` to check it.
 
 ## Tried on real projects
+
+`--lang-key zh-Hant` on RPG Reactor's three editor catalogs (7.5 MB, 6.5 MB and 3 MB of JS, every language in one file):
+1,987 + 4,550 + 828 zh-Hant strings read in about 2 seconds; the only placeholder errors were in id keys whose English sat
+in a block of another object, which the file-wide `en` lookup (namespaced keys, all blocks agreeing) now resolves.
 
 In December 2026 it was run on the zh-TW files of seven open-source projects (Excalidraw, Hoppscotch, Immich, AppFlowy, Outline, Jellyfin Web, Sure). Error-level findings: 25 real problems and 7 false positives; the false positives were fixed in the checker, leaving 1 known case (a literal `<baseurl>` in English text read as a tag).
 
