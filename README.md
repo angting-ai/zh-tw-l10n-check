@@ -287,6 +287,8 @@ The full output for every fixture is in [`tests/expected.txt`](tests/expected.tx
 
 ## Tried on real projects
 
+JumpServer lina `zh_hant.json` (12-27): 239 warnings before, 184 after jumpserver/lina#6258 (51 strings), 129 with the next batch prepared; Logto `zh-tw` phrases (120 files): 694 warnings / 9 errors before, 512 / 3 with a 170-string follow-up to logto-io/logto#10242. Every flagged string was still read by a reviewer; the tool picks the candidates, it does not decide the wording.
+
 `--lang-key zh-Hant` on RPG Reactor's three editor catalogs (7.5 MB, 6.5 MB and 3 MB of JS, every language in one file):
 1,987 + 4,550 + 828 zh-Hant strings read in about 2 seconds; the only placeholder errors were in id keys whose English sat
 in a block of another object, which the file-wide `en` lookup (namespaced keys, all blocks agreeing) now resolves.
