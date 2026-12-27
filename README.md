@@ -196,6 +196,16 @@ it gave 1, 2 and 1 warnings. All four were harmless (當前頁面, 請稍等片�
 can be wrong on short labels, so read each hit. It doesn't judge whether a replacement fits the context
 (連接 for a SQL join or 連接埠 for a port still need a reviewer).
 
+### Leftovers from OpenCC
+
+Many zh-TW files were made with OpenCC `s2twp`, which can match a dictionary key across two words.
+`check.py` reports the leftovers we have seen as errors: 電影片道 (電視 + 頻道, should be 電視頻道),
+檢影片道 (檢視頻道), 運算元據 (操作 + 數據 → 操作資料), 運算元量 (操作數量), 收整合功 (收集成功), 收整合果 (收集成果).
+A GitHub code search in December 2026 found 運算元據 in 121 files and 電影片道 in 105, some of them in shipped
+zh-TW locale files. The OpenCC side is being fixed upstream (BYVoid/OpenCC#1553 added 電視頻道).
+If pip can't build jieba for `boundary.py`, download the source (`pip download jieba --no-deps`) and put the
+unpacked folder on `PYTHONPATH`; it is pure Python.
+
 ## Applying reviewed fixes to a .po file without re-wrapping it (`po_apply.py`)
 
 Saving a .po with a library re-wraps every long msgstr, so a wording fix of 150 strings becomes a diff of thousands of lines.
