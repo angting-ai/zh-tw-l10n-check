@@ -26,5 +26,8 @@
   "s14": "Swim",
   "ov_view_channels": "Search channels",
   "ov_monitor_rate": "Refresh rate of the monitor view",
-  "ov_real_video": "Play video"
+  "ov_real_video": "Play video",
+  "oc_tv": "TV channel",
+  "oc_ops": "Operation data",
+  "oc_collect": "Collected successfully"
 }
