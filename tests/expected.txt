@@ -264,7 +264,7 @@ check.py: error: --accepted acc_bad.txt line 1: need CATEGORY<TAB>KEY<TAB>TEXT<T
 exit=2
 
 $ check.py ml_all.js --lang-key zh-Hant
-zh-tw-l10n-check: ml_all.js (js, zh-Hant, 13 source keys, 13 translated)
+zh-tw-l10n-check: ml_all.js (js, zh-Hant, 16 source keys, 14 translated)
   WARN  term         ml_all.js:5  Open file — 「打開」→ Taiwan usually: 開啟
   WARN  term         ml_all.js:11  plugins.save — 「保存」→ Taiwan usually: 儲存
   ERROR term         ml_all.js:11  plugins.save — 「插件」→ Taiwan usually: 外掛程式
@@ -274,7 +274,9 @@ zh-tw-l10n-check: ml_all.js (js, zh-Hant, 13 source keys, 13 translated)
   WARN  term         ml_all.js:19  ctx.only — 「打開」→ Taiwan usually: 開啟
   ERROR placeholder  ml_all.js:23  menu.open — missing {f}
   WARN  term         ml_all.js:23  menu.open — 「打開」→ Taiwan usually: 開啟
-Summary: 4 error(s), 5 warning(s)  [term 6, placeholder 3]
+  WARN  missing      ml_all.js  Delete map — not translated (missing in ml_all.js)
+  WARN  missing      ml_all.js  b — not translated (missing in ml_all.js)
+Summary: 4 error(s), 7 warning(s)  [term 6, placeholder 3, missing 2]
 exit=1
 
 $ check.py ml_all.js --lang-key ko

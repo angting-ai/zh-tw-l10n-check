@@ -784,9 +784,19 @@ def load_multilang(text, lang, src_lang="en"):
     # a block elsewhere in the file is trusted only if it is the file's one src_lang block, or the key is
     # namespaced (pluginCtx.copyN) and every block agrees; a bare `title` may belong to another screen
     usable = lambda key: len(glob.get(key, ())) == 1 and (nblocks == 1 or "." in key)
+    LANG_RE = re.compile(r"[a-z]{2,3}([-_][A-Za-z0-9]{2,4})*")
+    def only_src(key, sval):                              # has English, no translation: reported as missing
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            key = "%s #%d" % (key, seen[key])
+        src[key] = (sval, None)
     for o in objs:
         v = o.get(lang)
         if not v:
+            sv = o.get(src_lang)                          # shape (a) object that other languages translate but lang does not
+            if sv and sv[0] == "s" and sum(1 for k2, kv in o.items() if k2 != src_lang and kv[0] == "s"
+                                           and LANG_RE.fullmatch(str(k2))) >= 2:
+                only_src(sv[1], sv[1])
             continue
         if v[0] == "s":                                   # shape (a)
             sv = o.get(src_lang)
@@ -797,7 +807,11 @@ def load_multilang(text, lang, src_lang="en"):
         else:                                             # shape (b)
             sib = o.get(src_lang)
             sib = flat(sib[1]) if sib and sib[0] == "o" else {}
-            for key, (tv, pos) in flat(v[1]).items():
+            mine = flat(v[1])
+            for key, (sv, _) in sib.items():
+                if key not in mine:
+                    only_src(key, sv)
+            for key, (tv, pos) in mine.items():
                 if key in sib:
                     put(key, sib[key][0], tv, pos)
                 elif usable(key):

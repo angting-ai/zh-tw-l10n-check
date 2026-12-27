@@ -69,8 +69,9 @@ and every block gives the same English; else the key itself if it reads as Engli
 character like `?` `!` `{`). Anything else (a bare id such as `title`, or a `zh-Hant` value in an object with no `en`)
 is checked for wording only, without placeholder or untranslated checks, so it does not make noise.
 Regex literals, comments, `\u{…}` / surrogate-pair escapes and nested template strings are handled; values joined
-with `+` or built by code are skipped. This mode does not report missing translations (strings with `en` but no
-`zh-Hant`): use `missing.py` or the project's own tooling for coverage. It reads one file at a time: when a project
+with `+` or built by code are skipped. Missing translations are reported in two cases: an object that has `en` and at
+least two other language keys but no `zh-Hant`, and a key in the sibling `en` block that the `zh-Hant` block lacks.
+Strings translated only in another file are not seen, so check coverage with the project's own tooling too. It reads one file at a time: when a project
 overrides strings from another file, check that file as well, and know that a string it overrides still shows up in
 the first file.
 

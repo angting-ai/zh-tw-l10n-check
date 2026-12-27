@@ -22,3 +22,7 @@ Object.assign(STR, { 'zh-Hant': { 'ctx.copyN': '複製 {n} 個項目', 'ctx.ren'
 function esc(s) { return s.replace(/'/g, "\\'").replace(/"/g, '\\"'); }
 const NEST = { en: { menu: { open: 'Open {f}', save: 'Save' } }, 'zh-Hant': { menu: { open: '打開', save: '儲存' } } };
 const EMO = { en: 'Party \u{1F389} {n}', 'zh-Hant': '派對 \uD83C\uDF89 {n} 個' };
+// missing: an object translated into other languages but not zh-Hant, and a key the sibling en block has
+const MISS = { en: 'Delete map', ja: 'マップを削除', es: 'Eliminar mapa' };
+const MISS2 = { en: { a: 'Undo', b: 'Redo' }, 'zh-Hant': { a: '復原' } };
+const NOTLANG = { en: 'Just one', note: 'x', id: 'y' };
